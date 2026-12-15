@@ -34,5 +34,6 @@ export function scoreSolo(language: Language, letter: string, answers: string[],
   const correct = checks.filter((c) => c === "ok").length;
   const unchecked = checks.filter((c) => c === "unchecked").length;
   const bonus = Math.floor(Math.max(0, msLeft) / 3000);
-  return { checks, correct, unchecked, bonus, points: correct * 10 + unchecked * 5 + bonus };
+  const dailyScore = correct ? correct * 10 + bonus : 0;
+  return { checks, correct, unchecked, bonus, dailyScore, points: correct * 10 + unchecked * 5 + bonus };
 }

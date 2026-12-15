@@ -50,7 +50,7 @@ export function EsmFamilSolo({ mode, letters }: { mode: "daily" | "practice"; le
   function finish() {
     if (checked) return;
     const msLeft = Math.max(0, deadline.current - Date.now());
-    const { checks, correct, unchecked, points, bonus } = scoreSolo(letters, letter, answers, msLeft);
+    const { checks, correct, unchecked, points, bonus, dailyScore } = scoreSolo(letters, letter, answers, msLeft);
     checks.forEach((status, i) => {
       if (status === "unchecked") {
         api.trackEvent("esm_unknown_answer", "puzzle", {
@@ -66,7 +66,7 @@ export function EsmFamilSolo({ mode, letters }: { mode: "daily" | "practice"; le
     if (mode === "daily") writeLocal(soloDailyKey(letters, number), params);
     void submitResult({
       game: "esmfamil", mode: mode === "daily" ? dailyMode : "practice", puzzleNumber: mode === "daily" ? number : null,
-      solved: correct > 0, score: points, moves: correct, hints: 0,
+      solved: correct > 0, score: mode === "daily" ? dailyScore : points, moves: correct, hints: 0,
     }).then((saved) => {
       const withXp = { ...params, xp: saved ? JSON.stringify(saved) : null };
       setChecked((c) => (c ? { ...c, params: withXp } : c));
