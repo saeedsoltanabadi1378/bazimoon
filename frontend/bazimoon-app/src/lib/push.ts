@@ -34,9 +34,9 @@ function keyBytes(base64Url: string) {
 /** Asks the browser for permission and registers this device with the API. Returns whether it worked. */
 export async function enablePush(api: BazimoonApiClient): Promise<boolean> {
   if (pushSupport() !== "supported") return false;
+  if ((await Notification.requestPermission()) !== "granted") return false;
   const { publicKey } = await api.pushKey();
   if (!publicKey) return false;
-  if ((await Notification.requestPermission()) !== "granted") return false;
   const registration = await navigator.serviceWorker.ready;
   const subscription = (await registration.pushManager.getSubscription())
     ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });

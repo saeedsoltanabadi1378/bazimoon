@@ -504,7 +504,7 @@ public sealed class AdminDashboardService
         bool ranRecently = r.LastRunAt is { } last && Now - last < TimeSpan.FromMinutes(5);
         bool today = r.Day == Today;
         list.Add(new("reminders", !ranRecently ? "degraded" : today && r.FailedToday > 0 ? "degraded" : "healthy", null,
-            r.LastRunAt is { } at ? (int)(Now - at).TotalSeconds : null, today ? r.SentToday : 0, today ? r.FailedToday : 0, r.LastRunAt));
+            r.LastRunAt is { } at ? (int)(Now - at).TotalSeconds : null, today ? r.SentToday : 0, today ? r.FailedToday : 0, r.LastRunAt, today ? r.NoDeviceToday : 0));
         return list;
     }
 
@@ -558,7 +558,7 @@ public sealed record AdminPastGameDto(
     Guid Id, string? Title, string Status, string Result, DateTime StartedAt, DateTime EndedAt, string? CancellationReason,
     int Rounds, IReadOnlyList<AdminPlayerInGameDto> Players);
 public sealed record AdminActivityDayDto(DateOnly Date, int Mafia, int Puzzles);
-public sealed record AdminServiceDto(string Key, string Status, int? LatencyMs, int? SecondsAgo, int? Sent, int? Failed, DateTimeOffset? LastRunAt);
+public sealed record AdminServiceDto(string Key, string Status, int? LatencyMs, int? SecondsAgo, int? Sent, int? Failed, DateTimeOffset? LastRunAt, int? NoDevice = null);
 public sealed record AdminEventDto(long Id, DateTime At, string Level, string Category, string Message, string? TargetType, string? TargetId, string? Actor, string? Reason);
 public sealed record AdminEventsDto(IReadOnlyList<AdminEventDto> Items, int Total);
 public sealed record AdminOverviewDto(

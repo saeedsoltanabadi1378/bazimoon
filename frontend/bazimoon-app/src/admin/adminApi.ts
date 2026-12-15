@@ -88,6 +88,7 @@ export interface ServiceStatus {
   secondsAgo: number | null;
   sent: number | null;
   failed: number | null;
+  noDevice: number | null;
   lastRunAt: string | null;
 }
 

@@ -3,11 +3,12 @@ import { useLanguage } from "../i18n/LanguageContext";
 import { useSession } from "../app/session";
 import { Icon } from "../ui/Icon";
 import { enablePush, markPushAsked, pushSupport, shouldAskForPush } from "../lib/push";
+import { useHub } from "./HubData";
 import { InstallSheet } from "./InstallSheet";
 
-/** "Get told when the game starts?" — asked once, after the player sits at a table, never on
- * first launch (Notification permission artboard). On iPhone it first explains installing. */
-export function PushPrompt({ active }: { active: boolean }) {
+/** The solo result already supplies the delay. Lobby prompts wait for a seat. */
+export function PushPrompt({ active, daily = false }: { active: boolean; daily?: boolean }) {
+  const { profile, saveSettings } = useHub();
   const { t } = useLanguage();
   const { api } = useSession();
   const [open, setOpen] = useState(false);
@@ -16,18 +17,21 @@ export function PushPrompt({ active }: { active: boolean }) {
 
   useEffect(() => {
     if (!active || !shouldAskForPush()) return;
-    const timer = window.setTimeout(() => setOpen(true), 800);
+    const timer = window.setTimeout(() => {
+      markPushAsked();
+      setOpen(true);
+    }, daily ? 0 : 800);
     return () => window.clearTimeout(timer);
-  }, [active]);
+  }, [active, daily]);
 
   function close() {
-    markPushAsked();
     setOpen(false);
   }
 
   async function allow() {
     close();
-    await enablePush(api).catch(() => false);
+    const registered = await enablePush(api).catch(() => false);
+    if (registered && daily && !profile?.settings.reminderEnabled) await saveSettings({ reminderEnabled: true });
   }
 
   if (install) return <InstallSheet onClose={() => setInstall(false)} />;
@@ -39,13 +43,13 @@ export function PushPrompt({ active }: { active: boolean }) {
         <span style={{ width: 64, height: 64, borderRadius: 20, background: "#1E2138", color: "#9C8CFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Icon name="bell" size={32} />
         </span>
-        <h2 id="push-title" className="display" style={{ fontSize: 24, lineHeight: 1.2 }}>{t("pushTitle")}</h2>
-        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "var(--text-2)" }}>{t("pushBody")}</p>
-        <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
+        <h2 id="push-title" className="display" style={{ fontSize: 24, lineHeight: 1.2 }}>{t(daily ? "pushDailyTitle" : "pushTitle")}</h2>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "var(--text-2)" }}>{t(daily ? "pushDailyBody" : "pushBody")}</p>
+        {!daily && <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
           {reasons.map((r) => (
             <li key={r} className="row" style={{ gap: 10, fontSize: 14 }}><Icon name="check" size={18} color="#5FD0BE" />{r}</li>
           ))}
-        </ul>
+        </ul>}
         {ios && <div style={{ padding: "10px 14px", borderRadius: 12, background: "var(--bg)", fontSize: 13, lineHeight: 1.45, color: "var(--muted)" }}>{t("pushIosNote")}</div>}
         <div className="stack" style={{ gap: 8, paddingTop: 4 }}>
           {ios ? (

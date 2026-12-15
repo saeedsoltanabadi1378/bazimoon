@@ -12,15 +12,17 @@ public sealed class ReminderStatus
     public DateTimeOffset? LastRunAt { get; private set; }
     public int Day { get; private set; }
     public int SentToday { get; private set; }
+    public int NoDeviceToday { get; private set; }
     public int FailedToday { get; private set; }
 
-    public void Record(DateTimeOffset now, int day, int sent, int failed)
+    public void Record(DateTimeOffset now, int day, int sent, int noDevice, int failed)
     {
         lock (_gate)
         {
-            if (day != Day) { Day = day; SentToday = 0; FailedToday = 0; }
+            if (day != Day) { Day = day; SentToday = 0; NoDeviceToday = 0; FailedToday = 0; }
             LastRunAt = now;
             SentToday += sent;
+            NoDeviceToday += noDevice;
             FailedToday += failed;
         }
     }
@@ -71,12 +73,29 @@ public sealed class ReminderService : BackgroundService
         string clock = TehranClock(now);
         string english = settings?.ReminderMessage is { Length: > 0 } en ? en : AppSettingsDefaults.ReminderMessage;
         string persian = settings?.ReminderMessageFa is { Length: > 0 } fa ? fa : AppSettingsDefaults.ReminderMessageFa;
-        int sent = 0, failed = 0;
+        int sent = 0, noDevice = 0, failed = 0;
 
         // ReminderTime is "HH:mm", so an ordinal string comparison is a time comparison.
         var players = await db.PlayerStats
             .Where(s => s.ReminderEnabled && (s.LastReminderDay == null || s.LastReminderDay < today) && string.Compare(s.ReminderTime, clock) <= 0)
             .ToListAsync(ct);
+        var couples = await db.Couples
+            .Where(c => settings == null || settings.IsGameOn("couple"))
+            .Where(c => c.PartnerId != null && (c.LastReminderDay == null || c.LastReminderDay < today) && string.Compare(c.ReminderTime, clock) <= 0)
+            .ToListAsync(ct);
+        var recipients = players.Select(p => p.UserId)
+            .Concat(couples.SelectMany(c => new[] { c.InviterId, c.PartnerId!.Value }))
+            .Distinct().ToArray();
+        var subscribed = recipients.Length == 0 ? new HashSet<Guid>() : await db.PushSubscriptions
+            .Where(d => recipients.Contains(d.UserId)).Select(d => d.UserId).Distinct().ToHashSetAsync(ct);
+
+        async Task SendAsync(Guid id, PushText text, string? target = null)
+        {
+            if (!subscribed.Contains(id)) noDevice++;
+            else if (await notifier.NotifyAsync(id, text, target)) sent++;
+            else failed++;
+        }
+
         foreach (var player in players)
         {
             player.LastReminderDay = today;
@@ -87,13 +106,9 @@ public sealed class ReminderService : BackgroundService
             var text = streak > 0
                 ? new PushText(english.Replace("{streak}", streak.ToString()), persian.Replace("{streak}", streak.ToString()))
                 : new PushText("Your next puzzle level is waiting.", "مرحله‌ی بعدی پازل منتظرت است.");
-            if (await notifier.NotifyAsync(player.UserId, text)) sent++; else failed++;
+            await SendAsync(player.UserId, text);
         }
 
-        var couples = await db.Couples
-            .Where(c => settings == null || settings.IsGameOn("couple"))
-            .Where(c => c.PartnerId != null && (c.LastReminderDay == null || c.LastReminderDay < today) && string.Compare(c.ReminderTime, clock) <= 0)
-            .ToListAsync(ct);
         foreach (var couple in couples)
         {
             couple.LastReminderDay = today;
@@ -101,22 +116,22 @@ public sealed class ReminderService : BackgroundService
             foreach (Guid id in new[] { couple.InviterId, couple.PartnerId!.Value }.Except(played))
             {
                 var text = new PushText("Today's Couple Quiz questions are waiting for you.", "سؤال‌های امروز کوییز زوج‌ها منتظر شماست.");
-                if (await notifier.NotifyAsync(id, text, "/couple")) sent++; else failed++;
+                await SendAsync(id, text, "/couple");
             }
         }
 
-        if (sent > 0 || failed > 0)
+        if (sent + noDevice + failed > 0)
         {
             db.OperationalEvents.Add(new OperationalEventRecord
             {
                 Category = "Reminders",
                 Severity = failed > 0 ? "Warning" : "Information",
-                Message = failed > 0 ? $"Sent {sent} reminders; {failed} could not be delivered" : $"Sent {sent} reminders",
+                Message = $"Sent {sent}, no device {noDevice}, failed {failed}",
                 TargetType = "Reminders",
             });
         }
         await db.SaveChangesAsync(ct);
-        status?.Record(now, today, sent, failed);
+        status?.Record(now, today, sent, noDevice, failed);
     }
 
     /// <summary>"HH:mm" in Tehran time (UTC+3:30, no daylight saving), matching the puzzle day.</summary>

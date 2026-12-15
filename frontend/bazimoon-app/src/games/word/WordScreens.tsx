@@ -1,3 +1,4 @@
+import { PostGamePrompt } from "../../hub/PostGamePrompt";
 import { useEffect, useState } from "react";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { useNavigation } from "../../app/router";
@@ -398,6 +399,7 @@ export function WordResult({ params }: { params?: ResultParams }) {
           {moreLevels ? t("playLevelN", { n: next }) : t("moreGames")}
         </button>
       </div>
+      <PostGamePrompt />
     </Screen>
   );
 }

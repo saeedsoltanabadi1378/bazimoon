@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { PuzzleResult } from "../../api/hub";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { useNavigation } from "../../app/router";
@@ -6,8 +6,7 @@ import { Body, IconButton, IconDisc, Screen } from "../../ui/components";
 import type { IconName } from "../../ui/Icon";
 import { shareLink } from "../../lib/platform";
 import { shareGameLink } from "../../lib/links";
-import { useSession } from "../../app/session";
-import { SaveProgressSheet, shouldPromptSave } from "../../hub/SaveProgress";
+import { PostGamePrompt } from "../../hub/PostGamePrompt";
 
 export interface Metric {
   value: ReactNode;
@@ -43,15 +42,6 @@ export function ResultScreen({
 }) {
   const { t } = useLanguage();
   const { reset, route } = useNavigation();
-  const session = useSession();
-  const [askSave, setAskSave] = useState(false);
-  // A guest who just won something that counts is asked once a day to keep their progress.
-  useEffect(() => {
-    if (!win || !xp || !shouldPromptSave(session.isGuest)) return;
-    const timer = window.setTimeout(() => setAskSave(true), 1200);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [win, Boolean(xp)]);
   const heroBg = win ? heroColors?.[0] ?? "#13302C" : "#2A1418";
   const heroFg = win ? heroColors?.[1] ?? "#5FD0BE" : "#F08A7A";
 
@@ -105,7 +95,9 @@ export function ResultScreen({
           <button type="button" className="btn btn--ghost" onClick={secondary.onClick}>{secondary.label}</button>
         )}
       </div>
-      {askSave && <SaveProgressSheet stage="prompt" onClose={() => setAskSave(false)} />}
+      {(!hideXp || (route.name === "game" && route.params?.kind === "solo")) && (
+        <PostGamePrompt canSave={win && !!xp} />
+      )}
     </Screen>
   );
 }

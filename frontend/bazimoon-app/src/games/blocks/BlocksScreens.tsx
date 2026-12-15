@@ -1,3 +1,4 @@
+import { PostGamePrompt } from "../../hub/PostGamePrompt";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { useNavigation } from "../../app/router";
@@ -587,6 +588,7 @@ export function BlocksResult({ params }: { params?: ResultParams }) {
           {adventure ? (won ? t("blocksNextLevel") : t("blocksRetryLevel")) : mode === "daily" ? t("stackPlayClassic") : t("playAgainGame")}
         </button>
       </div>
+      <PostGamePrompt />
     </Screen>
   );
 }
