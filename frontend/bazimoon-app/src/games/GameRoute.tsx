@@ -19,13 +19,16 @@ import { SpyIntro, SpyPlay, SpyResult } from "./spy/SpyScreens";
 import { EsmFamilIntro, EsmFamilPlay, EsmFamilResult, EsmFamilSetup } from "./esmfamil/EsmFamilScreens";
 import { EsmFamilSolo } from "./esmfamil/EsmFamilSolo";
 import { EsmFamilLobby, EsmFamilOnline } from "./esmfamil/EsmFamilOnline";
-import { ShelemIntro, ShelemRoomScreen } from "./shelem/ShelemScreens";
+import { lazy } from "react";
 import { BricksPlay } from "./bricks/BricksPlay";
 import { BricksAdventure, BricksChallenges, BricksDaily, BricksHome } from "./bricks/BricksMenus";
 import { BricksSettings, BricksShop, BricksTrophies } from "./bricks/BricksShop";
 import { BricksResult, BricksTutorial } from "./bricks/BricksResult";
 
 type GameRouteProps = { route: Extract<Route, { name: "game" }> };
+
+const ShelemIntro = lazy(() => import("./shelem/ShelemScreens").then((m) => ({ default: m.ShelemIntro })));
+const ShelemRoomScreen = lazy(() => import("./shelem/ShelemScreens").then((m) => ({ default: m.ShelemRoomScreen })));
 
 const num = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" && v !== "" && !Number.isNaN(Number(v)) ? Number(v) : undefined);
 const str = (v: unknown, fallback: string) => (typeof v === "string" ? v : fallback);

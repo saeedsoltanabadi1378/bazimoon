@@ -48,11 +48,9 @@ export default defineConfig({
       },
       workbox: {
         // The app shell, game code and word lists are cached so solo games open offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-        // The voice SDK chunk is large; let it into the cache rather than failing the build.
-        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-        // The search pages are plain pages served by nginx, not part of the offline app.
-        globIgnores: ['en/**', 'fa/**'],
+        globPatterns: ['index.html', '*.js', 'assets/**/*.{js,css,woff2}', 'favicon.*', '*icon*.png', 'pwa-*.png'],
+        maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
+        globIgnores: ['en/**', 'fa/**', 'images/mafia-roles/**', 'images/cards/**', 'assets/voiceSession-*.js', 'assets/AgoraRTC*.js', 'assets/AdminApp-*'],
         navigateFallback: '/index.html',
         // The API, SignalR and the admin console always go to the network.
         navigateFallbackDenylist: [/^\/api\//, /^\/hubs\//, /^\/admin/, /^\/(en|fa)(\/|$)/],
@@ -60,6 +58,11 @@ export default defineConfig({
         // Push and notification-click handlers live in public/push-sw.js.
         importScripts: ['push-sw.js'],
         runtimeCaching: [
+          {
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith('/images/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'game-art', expiration: { maxEntries: 160, maxAgeSeconds: 60 * 60 * 24 * 30 } },
+          },
           {
             urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com',
             handler: 'StaleWhileRevalidate',
