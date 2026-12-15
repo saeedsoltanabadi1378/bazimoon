@@ -1,4 +1,4 @@
-import AgoraRTC, { type IAgoraRTCClient, type IMicrophoneAudioTrack } from "agora-rtc-sdk-ng";
+import type { IAgoraRTCClient, IMicrophoneAudioTrack } from "agora-rtc-sdk-ng";
 
 /**
  * Thin wrapper around the Agora Web SDK for a single voice channel at a time (Bazimoon only ever
@@ -18,6 +18,8 @@ export class VoiceSession {
     return this.enqueue(async () => {
       await this.leaveNow();
 
+      // Solo games share a route with Shelem and must work without the voice SDK offline.
+      const { default: AgoraRTC } = await import("agora-rtc-sdk-ng");
       const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
       await client.join(appId, channelName, token, uid);
       this.client = client;
