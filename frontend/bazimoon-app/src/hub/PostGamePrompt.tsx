@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigation } from "../app/router";
 import { useSession } from "../app/session";
 import { shouldAskForPush } from "../lib/push";
 import { useInstallMode } from "../lib/install";
-import { claimInstallOffer, recordFinish } from "../lib/installOffer";
+import { claimInstallOffer, recordFinish, resultKey } from "../lib/installOffer";
 import { InstallSheet } from "./InstallSheet";
 import { PushPrompt } from "./PushPrompt";
 import { SaveProgressSheet, shouldPromptSave } from "./SaveProgress";
@@ -13,6 +14,7 @@ export function PostGamePrompt({ canSave = false, solo = true, resultId }: {
   solo?: boolean;
   resultId?: string;
 }) {
+  const { route } = useNavigation();
   const mode = useInstallMode();
   const counted = useRef(false);
   const { isGuest } = useSession();
@@ -21,7 +23,7 @@ export function PostGamePrompt({ canSave = false, solo = true, resultId }: {
   useEffect(() => {
     if (prompt !== null) return;
     if (!counted.current) {
-      recordFinish(resultId);
+      recordFinish(resultId ?? resultKey(route));
       counted.current = true;
     }
     const timer = window.setTimeout(() => {
@@ -31,7 +33,7 @@ export function PostGamePrompt({ canSave = false, solo = true, resultId }: {
       else setPrompt("done");
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [prompt, canSave, isGuest, mode, resultId, solo]);
+  }, [prompt, canSave, isGuest, mode, resultId, route, solo]);
 
   if (prompt === "install" && mode !== "installed") return <InstallSheet postGame onClose={() => setPrompt("done")} />;
   if (prompt === "push") return <PushPrompt active daily />;
