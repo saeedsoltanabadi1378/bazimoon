@@ -50,7 +50,15 @@ export default defineConfig({
         // The app shell, game code and word lists are cached so solo games open offline.
         globPatterns: ['index.html', '*.js', 'assets/**/*.{js,css,woff2}', 'favicon.*', '*icon*.png', 'pwa-*.png'],
         maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
-        globIgnores: ['en/**', 'fa/**', 'images/mafia-roles/**', 'images/cards/**', 'assets/voiceSession-*.js', 'assets/AgoraRTC*.js', 'assets/AdminApp-*'],
+        globIgnores: [
+          'en/**', 'fa/**', 'images/mafia-roles/**', 'images/cards/**',
+          'assets/voiceSession-*.js', 'assets/AgoraRTC*.js', 'assets/AdminApp-*',
+          'assets/world-*.js', 'assets/Mafia*-*', 'assets/Shelem*-*', 'assets/CreateTableScreen-*',
+          'assets/RecapScreen-*', 'assets/RolePortrait-*', 'assets/parts-*.js',
+          // These social screens also require a connection. Keep all solo games and word lists.
+          'assets/Clan*Screen-*', 'assets/FriendsScreen-*', 'assets/LeagueScreen-*',
+          'assets/CoupleRoute-*', 'assets/questions-*.js',
+        ],
         navigateFallback: '/index.html',
         // The API, SignalR and the admin console always go to the network.
         navigateFallbackDenylist: [/^\/api\//, /^\/hubs\//, /^\/admin/, /^\/(en|fa)(\/|$)/],
@@ -58,6 +66,12 @@ export default defineConfig({
         // Push and notification-click handlers live in public/push-sw.js.
         importScripts: ['push-sw.js'],
         runtimeCaching: [
+          // Precache routes take precedence. Cache other hashed chunks on first use.
+          {
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && /^\/assets\/.+\.(js|css)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'game-chunks', expiration: { maxEntries: 48, maxAgeSeconds: 60 * 60 * 24 * 30 } },
+          },
           {
             urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith('/images/'),
             handler: 'CacheFirst',
