@@ -1,5 +1,5 @@
 import type { Language, TranslationKey } from "../../i18n/LanguageContext";
-import { readLocal, writeLocal } from "../../lib/storage";
+import { readLocal, writeLocal } from "../../lib/storage.ts";
 
 /** Built-in categories, in the order the setup screen shows them. */
 export const BUILT_IN = ["name", "family", "city", "country", "animal", "food", "thing", "color", "fruit", "flower", "job", "car", "body", "sport", "celeb", "clothes"] as const;
@@ -9,6 +9,12 @@ export const MIN_CATEGORIES = 3;
 export const MAX_CATEGORIES = 12;
 export const SECONDS = [60, 90, 120];
 export const SOLO_SECONDS = 90;
+export const WAY_KEY = "bazimoon-esmfamil-way";
+export type Way = "online" | "solo" | "phone";
+export function preferredWay(playedOnline: boolean): Way {
+  const last = readLocal<Way | null>(WAY_KEY, null);
+  return last === "online" || last === "solo" || last === "phone" ? last : playedOnline ? "online" : "solo";
+}
 
 /** A category is a built-in key or "custom:<label>" (the same shape the server takes). */
 export function categoryLabel(cat: string, t: (key: TranslationKey) => string) {
@@ -80,9 +86,4 @@ export function scoreCategory(answers: string[], valid: boolean[]): { verdict: V
     const same = keys.filter((other) => other === k).length;
     return same > 1 ? { verdict: "shared", points: 5 } : { verdict: "unique", points: 10 };
   });
-}
-
-/** Solo scoring: 10 per correct answer plus a point for every 3 seconds left. */
-export function soloPoints(correct: number, msLeft: number) {
-  return correct * 10 + Math.floor(Math.max(0, msLeft) / 3000);
 }

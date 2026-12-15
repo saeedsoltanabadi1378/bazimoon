@@ -9,21 +9,21 @@ import { dailyNumber, pick, randomSeed, seeded } from "../../lib/rng";
 import { writeLocal } from "../../lib/storage";
 import { haptic } from "../../lib/haptics";
 import type { ResultParams } from "../shared/play";
-import { CLASSIC, LETTERS, SOLO_SECONDS, categoryLabel, soloPoints, startsWithLetter } from "./logic";
-import { isKnownWord } from "./words";
+import { CLASSIC, LETTERS, SOLO_SECONDS, categoryLabel } from "./logic";
+import { scoreSolo } from "./words";
 import { dailyLetter, soloDailyKey } from "./solo";
 import { EsmLetterChip } from "./parts";
 
 const ACCENT = "#F6C377";
 const INK = "#2A1A06";
 
-type Check = "ok" | "list" | "wrong" | "empty";
+type Check = ReturnType<typeof scoreSolo>["checks"][number];
 
 /** Solo against the clock: the classic 8 categories, answers checked against Bazimoon's word lists. */
 export function EsmFamilSolo({ mode, letters }: { mode: "daily" | "practice"; letters: Language }) {
   const { t, n, language } = useLanguage();
   const { back, replace } = useNavigation();
-  const { submitResult } = useHub();
+  const { api, submitResult } = useHub();
   const number = dailyNumber("esmfamil", puzzleToday());
   const letter = useMemo(() => (mode === "daily" ? dailyLetter(letters, number) : pick(seeded(`esm-solo-${randomSeed()}`), LETTERS[letters])), [mode, letters, number]);
   const [answers, setAnswers] = useState<string[]>(() => CLASSIC.map(() => ""));
@@ -50,14 +50,18 @@ export function EsmFamilSolo({ mode, letters }: { mode: "daily" | "practice"; le
   function finish() {
     if (checked) return;
     const msLeft = Math.max(0, deadline.current - Date.now());
-    const checks: Check[] = answers.map((a, i) =>
-      a.trim() === "" ? "empty" : !startsWithLetter(a, letter) ? "wrong" : isKnownWord(letters, CLASSIC[i], a) ? "ok" : "list");
-    const correct = checks.filter((c) => c === "ok").length;
-    const points = soloPoints(correct, msLeft);
+    const { checks, correct, unchecked, points, bonus } = scoreSolo(letters, letter, answers, msLeft);
+    checks.forEach((status, i) => {
+      if (status === "unchecked") {
+        api.trackEvent("esm_unknown_answer", "puzzle", {
+          game: "esmfamil", language: letters, letter, category: CLASSIC[i], answer: answers[i].trim().slice(0, 40),
+        });
+      }
+    });
     const dailyMode = letters === "fa" ? "daily-fa" : "daily";
-    const params: ResultParams = { kind: "solo", mode, letters, letter, number, points, correct, bonus: points - correct * 10 };
+    const params: ResultParams = { kind: "solo", mode, letters, letter, number, points, correct, unchecked, bonus };
     setChecked({ checks, msLeft, params });
-    if (correct > 0) haptic.success();
+    if (correct + unchecked > 0) haptic.success();
     else haptic.error();
     if (mode === "daily") writeLocal(soloDailyKey(letters, number), params);
     void submitResult({
@@ -120,7 +124,7 @@ export function EsmFamilSolo({ mode, letters }: { mode: "daily" | "practice"; le
           </form>
           <div className="screen__bar">
             <button type="button" className="btn" style={{ background: ACCENT, color: INK, fontSize: 17, fontWeight: 700 }} onClick={finish}>{t("esmSoloDone")}</button>
-            <div className="tiny muted" style={{ textAlign: "center", paddingTop: 6 }}>{t("esmSoloDoneHint")}</div>
+            <div className="tiny muted" style={{ textAlign: "center", paddingTop: 6 }}>{t("esmListNote")}</div>
           </div>
         </>
       )}
@@ -132,27 +136,29 @@ export function EsmFamilSolo({ mode, letters }: { mode: "daily" | "practice"; le
               <span className="display num" style={{ fontSize: 44, fontWeight: 800, color: ACCENT, lineHeight: 1 }}>{n(Number(checked.params.points))}</span>
               <span className="stack" style={{ gap: 2 }}>
                 <span style={{ fontSize: 15, fontWeight: 600 }}>{t("esmPointsWord")}</span>
-                <span className="tiny" style={{ color: "var(--text-2)" }}>{t("esmSoloBreakdown", { correct: n(Number(checked.params.correct)), bonus: n(Number(checked.params.bonus)) })}</span>
+                <span className="tiny" style={{ color: "var(--text-2)" }}>{t("esmSoloBreakdown", { correct: n(Number(checked.params.correct)), unchecked: n(Number(checked.params.unchecked)), bonus: n(Number(checked.params.bonus)) })}</span>
               </span>
             </div>
             {CLASSIC.map((cat, c) => {
               const status = checked.checks[c];
               const ok = status === "ok";
-              const note = ok ? "" : status === "list" ? t("esmNotOnList") : status === "wrong" ? t("esmWrongLetter") : t("esmEmpty");
+              const partial = status === "unchecked";
+              const color = ok ? "#5FD0BE" : partial ? ACCENT : "#F08A7A";
+              const note = ok ? "" : partial ? t("esmNotOnList", { points: n(5) }) : status === "wrong" ? t("esmWrongLetter") : t("esmEmpty");
               return (
                 <div key={cat} className="row" style={{ gap: 10, minHeight: 52, padding: "6px 12px", borderRadius: 14, background: "var(--surface)" }}>
-                  <span style={{ width: 28, height: 28, flex: "none", borderRadius: 999, background: ok ? "#13302C" : "#2A1418", color: ok ? "#5FD0BE" : "#F08A7A", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <Icon name={ok ? "check" : "close"} size={16} />
+                  <span style={{ width: 28, height: 28, flex: "none", borderRadius: 999, background: ok ? "#13302C" : partial ? INK : "#2A1418", color, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <Icon name={ok ? "check" : partial ? "clock" : "close"} size={16} />
                   </span>
                   <span style={{ width: 70, flex: "none", fontSize: 13, color: "var(--muted)" }}>{categoryLabel(cat, t)}</span>
-                  <span className="grow" dir="auto" style={{ fontSize: 15, fontWeight: 600, color: ok ? "var(--text)" : "var(--muted)", textDecoration: ok || status === "empty" ? "none" : "line-through" }}>
+                  <span className="grow" dir="auto" style={{ fontSize: 15, fontWeight: 600, color: ok ? "var(--text)" : "var(--muted)", overflowWrap: "anywhere", textDecoration: ok || partial || status === "empty" ? "none" : "line-through" }}>
                     {answers[c] || "—"}
                   </span>
-                  <span className="tiny" style={{ color: ok ? "#5FD0BE" : "#F08A7A", fontWeight: 600 }}>{ok ? `+${n(10)}` : note}</span>
+                  <span className="tiny" style={{ color, fontWeight: 600, maxWidth: "32%" }}>{ok ? `+${n(10)}` : note}</span>
                 </div>
               );
             })}
-            <div className="tiny muted">{t("esmListNote")}</div>
+            <div className="tiny muted">{t("esmSoloDoneHint")}</div>
           </div>
           <div className="screen__bar">
             <button type="button" className="btn" style={{ background: ACCENT, color: INK }} onClick={() => replace({ name: "game", game: "esmfamil", screen: "result", params: checked.params })}>
