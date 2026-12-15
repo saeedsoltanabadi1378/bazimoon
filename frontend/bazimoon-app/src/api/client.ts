@@ -29,6 +29,15 @@ export class BazimoonApiClient {
   private readonly baseUrl: string;
   private token: string | null = null;
   private refreshToken: string | null = null;
+  // Home can mount before the first guest exists. Keep its requests (including analytics)
+  // waiting across offline retries until a token is installed.
+  private guestReady: Promise<void> | null = null;
+  private releaseGuest: (() => void) | null = null;
+
+  waitForGuestSession() {
+    this.guestReady ??= new Promise<void>((resolve) => { this.releaseGuest = resolve; });
+  }
+
   private refreshing: Promise<boolean> | null = null;
   /** Called with every new token pair (or null when the session ended), so it can be saved. */
   onSessionChange: ((session: AuthSession | null) => void) | null = null;
@@ -45,6 +54,11 @@ export class BazimoonApiClient {
   useSession(session: AuthSession | null) {
     this.token = session?.accessToken ?? null;
     this.refreshToken = session?.refreshToken ?? null;
+    if (session && this.releaseGuest) {
+      this.releaseGuest();
+      this.guestReady = null;
+      this.releaseGuest = null;
+    }
     this.onSessionChange?.(session);
   }
 
@@ -83,6 +97,7 @@ export class BazimoonApiClient {
 
   private async send<T>(method: string, path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = {};
+    if (this.guestReady && !path.startsWith("/api/auth/")) await this.guestReady;
     if (this.token) {
       headers.Authorization = `Bearer ${this.token}`;
     }
