@@ -1,3 +1,4 @@
+import { PostGamePrompt } from "../hub/PostGamePrompt";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Route } from "../app/router";
 import { useNavigation } from "../app/router";
@@ -829,6 +830,7 @@ function CoupleRevealView({ number }: { number: number }) {
 
   return (
     <Screen theme="night">
+      {isToday && <PostGamePrompt solo={false} resultId={`couple:${day.number}`} />}
       {header}
       <Body style={{ gap: 14, paddingTop: 10 }}>
         <section className="stack center" style={{ gap: 6, padding: 18, borderRadius: 22, background: ROSE_BG, textAlign: "center" }}>

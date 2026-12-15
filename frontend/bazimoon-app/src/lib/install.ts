@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { isStandalone } from "./platform";
+import { markInstallSeen } from "./installOffer.ts";
+import { isStandalone } from "./platform.ts";
 
 /** Chrome's install event (not in the TypeScript DOM library yet). */
 interface BeforeInstallPromptEvent extends Event {
@@ -7,6 +8,8 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+let installed = isStandalone();
+if (installed) markInstallSeen();
 let deferred: BeforeInstallPromptEvent | null = null;
 const listeners = new Set<() => void>();
 
@@ -17,6 +20,8 @@ window.addEventListener("beforeinstallprompt", (e) => {
   listeners.forEach((l) => l());
 });
 window.addEventListener("appinstalled", () => {
+  installed = true;
+  markInstallSeen();
   deferred = null;
   listeners.forEach((l) => l());
 });
@@ -64,8 +69,8 @@ export function isIpad(ua = navigator.userAgent) {
   return /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
-function currentMode(): InstallMode {
-  if (isStandalone()) return "installed";
+export function currentMode(): InstallMode {
+  if (installed || isStandalone()) return "installed";
   const guide = installGuide();
   if (guide === "inApp") return guide;
   if (deferred) return "prompt";
@@ -78,6 +83,7 @@ export function useInstallMode(): InstallMode {
   useEffect(() => {
     const update = () => setMode(currentMode());
     listeners.add(update);
+    update();
     return () => void listeners.delete(update);
   }, []);
   return mode;

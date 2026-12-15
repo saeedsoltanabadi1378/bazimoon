@@ -1,3 +1,4 @@
+import { PostGamePrompt } from "../hub/PostGamePrompt";
 import { seatPortrait } from "./TableScene";
 import { useEffect, useState } from "react";
 import type { MvpPointsKind, MyGameResult } from "../api/types";
@@ -233,6 +234,7 @@ export function GameOverScreen() {
         <button type="button" className="btn btn--ghost" onClick={() => reset({ name: "home" })}>{t("backToGames")}</button>
       </Bar>
       <Toast message={toast} />
+      {mine && !achievement && <PostGamePrompt solo={false} resultId={`mafia:${gameId}`} />}
       {achievement && newAchievement && (
         <div style={{ position: "fixed", inset: 0, zIndex: 20, background: "rgba(5,3,2,0.76)", display: "flex", alignItems: "flex-end" }}>
           <div role="dialog" aria-modal="true" aria-labelledby="achievement-title" className="stack center" style={{ width: "100%", boxSizing: "border-box", gap: 10, padding: "24px 16px 26px", borderRadius: "26px 26px 0 0", background: "var(--surface)", textAlign: "center" }}>

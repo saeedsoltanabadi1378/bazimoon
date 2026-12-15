@@ -92,6 +92,7 @@ export const core = {
   state_update_note: "If you are in a live game, finish it first: updating reloads the app.",
   updateNow: "Update now",
   later: "Later",
+  installPostGameTitle: "Install Bazimoon for your next game",
   installTitle: "Install Bazimoon",
   installSub: "Free · under {mb} MB · no app store",
   installBody: "Put Bazimoon on your home screen. It opens full screen, loads fast and can tell you when your game starts.",

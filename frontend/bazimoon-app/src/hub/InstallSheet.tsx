@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { TranslationKey } from "../i18n/LanguageContext";
+import { markInstallSeen } from "../lib/installOffer";
 import { installGuide, isIpad, promptInstall, useInstallMode, type InstallGuide } from "../lib/install";
 import { Icon } from "../ui/Icon";
 import { LogoTiles } from "../ui/LogoTiles";
@@ -10,7 +11,8 @@ import { LogoTiles } from "../ui/LogoTiles";
  * it is one button; everywhere else it is a numbered guide for that exact browser, each step with a
  * small picture of the button to look for, highlighted, and on iPhone an arrow to Safari's toolbar.
  */
-export function InstallSheet({ onClose }: { onClose: () => void }) {
+export function InstallSheet({ onClose, postGame = false }: { onClose: () => void; postGame?: boolean }) {
+  useEffect(markInstallSeen, []);
   const { t, n } = useLanguage();
   const mode = useInstallMode();
   // An installed app never opens this sheet; fall back to the browser's guide just in case.
@@ -42,7 +44,7 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
         <div className="row" style={{ gap: 14, alignItems: "flex-start" }}>
           <LogoTiles size={56} />
           <div className="stack grow" style={{ gap: 2, paddingTop: 4 }}>
-            <h2 id="install-title" className="display" style={{ fontSize: 22 }}>{t("installTitle")}</h2>
+            <h2 id="install-title" className="display" style={{ fontSize: 22 }}>{t(postGame ? "installPostGameTitle" : "installTitle")}</h2>
             <span className="small muted">{t("installSub", { mb: n(2) })}</span>
           </div>
           <button type="button" aria-label={t("notNow")} onClick={onClose} style={{ width: 40, height: 40, flex: "none", marginInlineEnd: -8, marginTop: -6, border: 0, borderRadius: 999, background: "transparent", color: "var(--muted)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
@@ -74,7 +76,7 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
             </button>
           )}
           <button type="button" className="btn btn--ghost" style={{ fontSize: 15, fontWeight: 600, color: "var(--text-2)" }} onClick={onClose}>
-            {prompt ? t("notNow") : t("gotIt")}
+            {prompt || postGame ? t("notNow") : t("gotIt")}
           </button>
         </div>
 
