@@ -32,7 +32,7 @@ public static class AppSettingsDefaults
     public static readonly string[] Games = ["mafia", "couple", "zip", "queens", "sudoku", "word", "ladder", "mines", "merge", "blocks", "bricks", "stack", "memory", "snake", "dooz", "spy", "esmfamil", "shelem"];
     public const string MafiaOff = "Mafia is switched off for now. Try again later.";
     public const string MafiaOffFa = "مافیا فعلاً خاموش است. بعداً دوباره امتحان کنید.";
-    public const string MaintenanceMessageFa = "نایت‌فال موقتاً برای به‌روزرسانی در دسترس نیست.";
+    public const string MaintenanceMessageFa = "بازیمون موقتاً برای به‌روزرسانی در دسترس نیست.";
     public const string ReminderMessage = "Your next puzzle level is waiting. Keep your {streak}-day streak going!";
     public const string TableStartMessage = "{creator} started {table}. Your role is waiting.";
     public const string TableStartMessageFa = "{creator} بازی {table} را شروع کرد. نقشت منتظر توست.";
