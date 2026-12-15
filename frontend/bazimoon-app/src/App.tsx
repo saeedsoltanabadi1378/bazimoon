@@ -71,6 +71,15 @@ function initialRoutes(): Route[] {
 
 function CurrentScreen() {
   const { route, transition } = useNavigation();
+  const session = useSession();
+  const { t } = useLanguage();
+  // Keep the requested route on the stack while the guest signs in or retries.
+  if (route.name !== "home" && session.status !== "ready") {
+    if (session.status === "offline" || session.status === "error") {
+      return <StateScreen state={session.status} primaryLabel={t("tryAgain")} onPrimary={session.retry} />;
+    }
+    return <LoadingScreen />;
+  }
   let screen;
   switch (route.name) {
     case "home":
@@ -133,8 +142,6 @@ function SessionGate() {
   switch (session.status) {
     case "loading":
       return <LoadingScreen />;
-    case "offline":
-      return <StateScreen state="offline" primaryLabel={t("tryAgain")} onPrimary={session.retry} />;
     case "signed-out":
       return (
         <StateScreen state="expired" secondaryLabel={t("continueAsGuest")} onSecondary={() => void session.continueAsGuest()}>
@@ -143,8 +150,9 @@ function SessionGate() {
           </div>
         </StateScreen>
       );
+    case "offline":
     case "error":
-      return <StateScreen state="error" primaryLabel={t("tryAgain")} onPrimary={session.retry} />;
+    case "creating-guest":
     case "ready":
       return (
         <HubDataProvider>
@@ -153,7 +161,7 @@ function SessionGate() {
               <Suspense fallback={<LoadingScreen />}>
                 <CurrentScreen />
               </Suspense>
-              <InviteBanner />
+              {session.status === "ready" && <InviteBanner />}
             </NavigationProvider>
           </NameGateProvider>
           <GoogleResultSheet />

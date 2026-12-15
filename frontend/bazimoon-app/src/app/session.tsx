@@ -7,7 +7,7 @@ import { disablePush, refreshPushSubscription } from "../lib/push";
 import { readGoogleReturn, startGoogleSignIn, type GoogleReturn } from "../lib/google";
 import { getFirstTouchAttribution } from "../lib/attribution";
 
-export type SessionStatus = "loading" | "ready" | "signed-out" | "offline" | "error";
+export type SessionStatus = "loading" | "creating-guest" | "ready" | "signed-out" | "offline" | "error";
 
 /** Where a Google sign-in stands after the player comes back from Google's page:
  * "linking" while the API checks it, "linked" (a guest kept their progress), "signed-in",
@@ -66,13 +66,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [api]);
 
-  const startGuest = useCallback(async () => {
-    setStatus("loading");
+  const startingGuest = useRef(false);
+  const startGuest = useCallback(async (background = false) => {
+    if (startingGuest.current) return;
+    startingGuest.current = true;
+    api.waitForGuestSession();
+    setStatus(background ? "creating-guest" : "loading");
     try {
       api.useSession(await api.signInAsGuest(language, getFirstTouchAttribution()));
       setStatus("ready");
     } catch (err) {
       setStatus(err instanceof ApiError && err.status === 0 ? "offline" : "error");
+    } finally {
+      startingGuest.current = false;
     }
   }, [api, language]);
 
@@ -111,7 +117,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       void finishGoogle(google, false);
       return;
     }
-    void startGuest();
+    void startGuest(true);
     // Language only matters for a brand-new guest, so changing it later must not sign in again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, attempt]);
