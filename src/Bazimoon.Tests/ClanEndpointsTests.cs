@@ -139,7 +139,8 @@ public class ClanEndpointsTests : IClassFixture<BazimoonApiFactory>, IAsyncLifet
 
         Assert.Equal(2, (await member.GetFromJsonAsync<ClanMeDto>("/api/clans/me"))!.Clan!.Unread);
         var messages = await member.GetFromJsonAsync<List<ClanMessageDto>>($"/api/clans/{clan.Id}/messages");
-        Assert.Equal(["hello", "No game this Friday"], messages!.Select(m => m.Text));
+        Assert.NotNull(messages);
+        Assert.Equal(["hello", "No game this Friday"], messages.Select(m => m.Text));
         Assert.Equal(0, (await member.GetFromJsonAsync<ClanMeDto>("/api/clans/me"))!.Clan!.Unread);
         var detail = await member.GetFromJsonAsync<ClanDetailDto>($"/api/clans/{clan.Id}");
         Assert.Equal("No game this Friday", detail!.Announcement!.Text);
