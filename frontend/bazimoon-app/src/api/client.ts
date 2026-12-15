@@ -56,13 +56,13 @@ export class BazimoonApiClient {
     return this.token !== null;
   }
 
-  async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async request<T>(method: string, path: string, body?: unknown, options?: Pick<RequestInit, "keepalive">): Promise<T> {
     try {
-      return await this.send<T>(method, path, body);
+      return await this.send<T>(method, path, body, options);
     } catch (err) {
       // An expired access token is replaced once with the refresh token, then the call is retried.
       if (err instanceof ApiError && err.status === 401 && !path.startsWith("/api/auth/") && (await this.refresh())) {
-        return this.send<T>(method, path, body);
+        return this.send<T>(method, path, body, options);
       }
       throw err;
     }
@@ -81,7 +81,7 @@ export class BazimoonApiClient {
     return this.refreshing;
   }
 
-  private async send<T>(method: string, path: string, body?: unknown): Promise<T> {
+  private async send<T>(method: string, path: string, body?: unknown, options?: Pick<RequestInit, "keepalive">): Promise<T> {
     const headers: Record<string, string> = {};
     if (this.token) {
       headers.Authorization = `Bearer ${this.token}`;
@@ -95,6 +95,7 @@ export class BazimoonApiClient {
       response = await fetch(`${this.baseUrl}${path}`, {
         method,
         headers,
+        keepalive: options?.keepalive,
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
     } catch {
@@ -148,7 +149,9 @@ export class BazimoonApiClient {
   /** Reports a funnel step the server has no other way to learn about (a screen was seen, a game was
    * started) — never throws, so a flaky connection never interrupts what the player is doing. */
   trackEvent(name: string, flow?: string, properties?: Record<string, unknown>) {
-    this.request<void>("POST", "/api/events", { name, flow, properties }).catch(() => undefined);
+    // The small screen exit event must outlive the tab and still carry Bearer auth.
+    this.request<void>("POST", "/api/events", { name, flow, properties }, { keepalive: name === "screen_left" })
+      .catch(() => undefined);
   }
 
   subscribePush(endpoint: string, p256dh: string, auth: string) {
