@@ -11,7 +11,7 @@ import { Bar, Body, IconDisc, RoleTag, Screen, Stat, Toast } from "../ui/compone
 import { isMafiaRole, playerColor, roleMeta } from "./roles";
 import { useRoleName } from "./parts";
 import { shareLink } from "../lib/platform";
-import { appLink } from "../lib/links";
+import { shareGameLink } from "../lib/links";
 import { haptic } from "../lib/haptics";
 import { RolePortrait } from "./RolePortrait";
 import { PlayerAvatar } from "./table";
@@ -104,7 +104,7 @@ export function GameOverScreen() {
 
   function share() {
     const text = joker ? t("shareJokerWon") : town ? t("shareTownWon", { nights: view!.nightNumber }) : t("shareMafiaWon", { nights: view!.nightNumber });
-    void shareLink(appLink(), text);
+    void shareLink(shareGameLink("mafia"), text);
   }
 
   return (

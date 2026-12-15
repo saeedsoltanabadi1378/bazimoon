@@ -157,6 +157,18 @@ public sealed class UserAccountService
             medium ??= "referral";
         }
 
+        var path = CleanLandingPath(input?.LandingPath);
+        if (source is null && path?.Split('/', 3) is ["", var prefix, { Length: > 0 }])
+        {
+            source = prefix switch
+            {
+                "t" or "couple" or "ef" or "sh" or "f" or "c" => "invite",
+                "play" => "player_share",
+                _ => null
+            };
+            if (source is not null) medium ??= "share";
+        }
+
         source ??= "direct";
         medium ??= source == "direct" ? "none" : "referral";
 
@@ -169,7 +181,7 @@ public sealed class UserAccountService
             Term = Clean(input?.Term, 200),
             Content = Clean(input?.Content, 200),
             Referrer = referrer,
-            LandingPath = CleanLandingPath(input?.LandingPath),
+            LandingPath = path,
             Gclid = gclid,
             FirstSeenAt = now,
         };

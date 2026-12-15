@@ -3,7 +3,7 @@ import { useLanguage, type TranslationKey } from "../../i18n/LanguageContext";
 import { useHub, useLoad } from "../../hub/HubData";
 import { Screen } from "../../ui/components";
 import { shareLink } from "../../lib/platform";
-import { appLink } from "../../lib/links";
+import { shareGameLink } from "../../lib/links";
 import { roman } from "../../hub/HomeScreen";
 import { XpCard } from "../shared/ResultScreen";
 import { parseXp, type ResultParams } from "../shared/play";
@@ -182,7 +182,7 @@ function RunResult({ params }: { params?: ResultParams }) {
       </div>
       <div className="screen__bar screen__bar--row" style={{ gap: 8 }}>
         {mode === "endless" ? (
-          <button type="button" className="btn btn--outline" style={{ flex: 1, fontSize: 15 }} onClick={() => void shareLink(appLink(), t("bricksShare", { score: n(score) }))}>{t("shareScore")}</button>
+          <button type="button" className="btn btn--outline" style={{ flex: 1, fontSize: 15 }} onClick={() => void shareLink(shareGameLink("bricks"), t("bricksShare", { score: n(score) }))}>{t("shareScore")}</button>
         ) : (
           <button type="button" className="btn btn--outline" style={{ flex: 1, fontSize: 15 }} onClick={() => swap("intro")}>{t("bricksGameMenu")}</button>
         )}
