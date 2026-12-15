@@ -1,28 +1,33 @@
+import type { GameKey } from "../app/router";
+
 /** Public address of the app; defaults to wherever it is running. */
 function appBase() {
   return (import.meta.env.VITE_APP_URL || window.location.origin).replace(/\/$/, "");
 }
 
-/**
- * Shareable link into the app. Start parameters map to paths:
- * <c>t_CODE</c> → /t/CODE (Mafia table), <c>couple_TOKEN</c> → /couple/TOKEN, <c>couple</c> → /couple,
- * <c>ef_CODE</c> → /ef/CODE (Esm-Famil room), <c>f_CODE</c> → /f/CODE (friend link), <c>c_CODE</c> → /c/CODE
- * (clan invite), a game id → /g/ID.
- */
-export function appLink(startParam?: string) {
-  return `${appBase()}${startPath(startParam)}`;
+function sharedPath(path: string, source: "player_share" | "invite", campaign: string) {
+  const tags = new URLSearchParams({ utm_source: source, utm_medium: "share", utm_campaign: campaign });
+  return `${appBase()}${path}?${tags}`;
 }
 
-function startPath(start?: string) {
-  if (!start) return "/";
-  if (start.startsWith("t_")) return `/t/${encodeURIComponent(start.slice(2))}`;
-  if (start.startsWith("couple_")) return `/couple/${encodeURIComponent(start.slice("couple_".length))}`;
-  if (start === "couple") return "/couple";
-  if (start.startsWith("ef_")) return `/ef/${encodeURIComponent(start.slice(3))}`;
-  if (start.startsWith("sh_")) return `/sh/${encodeURIComponent(start.slice(3))}`;
-  if (start.startsWith("f_")) return `/f/${encodeURIComponent(start.slice(2))}`;
-  if (start.startsWith("c_")) return `/c/${encodeURIComponent(start.slice(2))}`;
-  return `/g/${encodeURIComponent(start)}`;
+export function shareGameLink(game: GameKey | "mafia" | "couple") {
+  return sharedPath(`/play/${game}`, "player_share", game);
+}
+
+const invites = [
+  ["t_", "t", "mafia"], ["couple_", "couple", "couple"], ["ef_", "ef", "esmfamil"],
+  ["sh_", "sh", "shelem"], ["f_", "f", "friend"], ["c_", "c", "clan"],
+] as const;
+
+export function appLink(start?: string) {
+  if (!start) return sharedPath("/", "invite", "friend");
+  for (const [prefix, path, campaign] of invites) {
+    if (start.startsWith(prefix)) {
+      return sharedPath(`/${path}/${encodeURIComponent(start.slice(prefix.length))}`, "invite", campaign);
+    }
+  }
+  if (start === "couple") return shareGameLink("couple");
+  return `${appBase()}/g/${encodeURIComponent(start)}`;
 }
 
 export type DeepLink =

@@ -405,7 +405,7 @@ export function WordResult({ params }: { params?: ResultParams }) {
 function ShareButton({ text }: { text: string }) {
   const { t } = useLanguage();
   return (
-    <button type="button" className="btn btn--outline" style={{ flex: 1, fontSize: 15 }} onClick={() => import("../../lib/platform").then(({ shareLink }) => import("../../lib/links").then(({ appLink }) => void shareLink(appLink(), text)))}>
+    <button type="button" className="btn btn--outline" style={{ flex: 1, fontSize: 15 }} onClick={() => import("../../lib/platform").then(({ shareLink }) => import("../../lib/links").then(({ shareGameLink }) => void shareLink(shareGameLink("word"), text)))}>
       {t("shareToGroup")}
     </button>
   );

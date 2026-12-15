@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo } from "react";
 import { LanguageProvider, useLanguage } from "./i18n/LanguageContext";
 import { SessionProvider, useSession } from "./app/session";
+import { getFirstTouchAttribution } from "./lib/attribution";
 import { NavigationProvider, useNavigation, type GameKey, type Route } from "./app/router";
 import { LoadingScreen, StateScreen } from "./app/StateScreen";
 import { HomeScreen } from "./hub/HomeScreen";
@@ -38,7 +39,10 @@ const isGameKey = (key: string): key is GameKey => (gameKeys as string[]).includ
 function initialRoutes(): Route[] {
   const link = readDeepLink();
   // The link has been read; keep the address bar on the app root so reloads open Home.
-  if (link) window.history.replaceState(null, "", "/");
+  if (link) {
+    getFirstTouchAttribution();
+    window.history.replaceState(null, "", "/");
+  }
   switch (link?.kind) {
     case "game":
       return [{ name: "home" }, { name: "mafia", gameId: link.gameId }];

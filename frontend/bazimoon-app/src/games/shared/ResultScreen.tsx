@@ -5,7 +5,7 @@ import { useNavigation } from "../../app/router";
 import { Body, IconButton, IconDisc, Screen } from "../../ui/components";
 import type { IconName } from "../../ui/Icon";
 import { shareLink } from "../../lib/platform";
-import { appLink } from "../../lib/links";
+import { shareGameLink } from "../../lib/links";
 import { useSession } from "../../app/session";
 import { SaveProgressSheet, shouldPromptSave } from "../../hub/SaveProgress";
 
@@ -42,7 +42,7 @@ export function ResultScreen({
   onClose?: () => void;
 }) {
   const { t } = useLanguage();
-  const { reset } = useNavigation();
+  const { reset, route } = useNavigation();
   const session = useSession();
   const [askSave, setAskSave] = useState(false);
   // A guest who just won something that counts is asked once a day to keep their progress.
@@ -84,13 +84,13 @@ export function ResultScreen({
 
         {children}
 
-        {share && <div className="visually-hidden">{share.text}</div>}
+        {share && route.name === "game" && <div className="visually-hidden">{share.text}</div>}
       </Body>
 
       <div className="screen__bar">
         <div className="row" style={{ gap: 8 }}>
-          {share && (
-            <button type="button" className="btn btn--outline" style={{ flex: 1, fontSize: 15 }} onClick={() => void shareLink(appLink(), share.text)}>
+          {share && route.name === "game" && (
+            <button type="button" className="btn btn--outline" style={{ flex: 1, fontSize: 15 }} onClick={() => void shareLink(shareGameLink(route.game), share.text)}>
               {t("shareToGroup")}
             </button>
           )}

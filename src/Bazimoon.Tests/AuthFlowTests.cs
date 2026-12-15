@@ -75,6 +75,27 @@ public class AuthFlowTests : IClassFixture<BazimoonApiFactory>, IAsyncLifetime
         Assert.Equal("en", session.User.Language);
     }
 
+    [Theory]
+    [InlineData("/t/ABCD", "invite")]
+    [InlineData("/couple/token", "invite")]
+    [InlineData("/ef/1234", "invite")]
+    [InlineData("/sh/1234", "invite")]
+    [InlineData("/f/code", "invite")]
+    [InlineData("/c/code", "invite")]
+    [InlineData("/play/zip", "player_share")]
+    [InlineData("/play/", "direct")]
+    [InlineData("/friends", "direct")]
+    public async Task Guest_ClassifiesUntaggedLinks(string path, string expected)
+    {
+        var guest = await PostAsync("/api/auth/guest", new GuestAuthRequest(
+            Attribution: new AttributionRequest(LandingPath: path)));
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<BazimoonDbContext>();
+        var touch = await db.UserAcquisitions.SingleAsync(x => x.UserId == guest.User.Id);
+        Assert.Equal(expected, touch.Source);
+        Assert.Equal(expected == "direct" ? "none" : "share", touch.Medium);
+    }
+
     [Fact]
     public async Task Guest_StoresFirstTouchAttribution_AndClassifiesKnownReferrers()
     {
