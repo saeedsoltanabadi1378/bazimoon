@@ -95,9 +95,10 @@ export function ResultScreen({
           <button type="button" className="btn btn--ghost" onClick={secondary.onClick}>{secondary.label}</button>
         )}
       </div>
-      {(!hideXp || (route.name === "game" && route.params?.kind === "solo")) && (
-        <PostGamePrompt canSave={win && !!xp} />
-      )}
+      <PostGamePrompt
+        solo={!hideXp || (route.name === "game" && route.params?.kind === "solo")}
+        canSave={win && !!xp}
+      />
     </Screen>
   );
 }

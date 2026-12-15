@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint && node scripts/check-brand.mjs && npm run test:esm",
-    "test:esm": "node --experimental-strip-types --test scripts/esm.test.mjs",
+    "lint": "oxlint && node scripts/check-brand.mjs && npm test",
+    "test": "node --experimental-strip-types --test scripts/esm.test.mjs scripts/install.test.mjs",
     "test:rtl": "node scripts/capture-rtl-mafia.mjs",
     "preview": "vite preview",
     "android:sync": "cap sync android",

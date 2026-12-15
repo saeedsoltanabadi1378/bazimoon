@@ -1,3 +1,4 @@
+import { PostGamePrompt } from "../../hub/PostGamePrompt";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { useNavigation } from "../../app/router";
@@ -244,6 +245,7 @@ export function ShelemRoomScreen({ code }: { code: string }) {
       {room.phase === "finished" && <FinalResult room={room} />}
     </div>
 
+    {room.phase === "finished" && room.yourSeat != null && <PostGamePrompt solo={false} resultId={`shelem:${room.gameId}`} />}
     {room.phase !== "lobby" && room.phase !== "roundresult" && room.phase !== "finished" && <div className="shelem-hand" dir="ltr" aria-busy={dealing}>
       {orderHand(settledHand.length ? settledHand : room.hand, room.trump).filter(card => room.phase !== 'discard' || !selected.includes(card)).map((card, i, cards) => {
         const selectable = room.phase === "discard" && myTurn;
