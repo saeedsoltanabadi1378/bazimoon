@@ -1,7 +1,7 @@
 import type { Language } from "../../../i18n/LanguageContext";
-import { normalize } from "../logic";
-import { enWords } from "./en";
-import { faWords } from "./fa";
+import { CLASSIC, normalize, startsWithLetter } from "../logic.ts";
+import { enWords } from "./en.ts";
+import { faWords } from "./fa.ts";
 
 const sets = new Map<string, Set<string>>();
 
@@ -22,4 +22,17 @@ function wordSet(language: Language, category: string) {
 /** Whether solo accepts the answer: it is on Bazimoon's list for that category and language. */
 export function isKnownWord(language: Language, category: string, answer: string) {
   return wordSet(language, category).has(key(answer));
+}
+
+export function scoreSolo(language: Language, letter: string, answers: string[], msLeft: number) {
+  const checks = CLASSIC.map((category, i) => {
+    const answer = answers[i]?.trim();
+    if (!answer) return "empty";
+    if (!startsWithLetter(answer, letter)) return "wrong";
+    return isKnownWord(language, category, answer) ? "ok" : "unchecked";
+  });
+  const correct = checks.filter((c) => c === "ok").length;
+  const unchecked = checks.filter((c) => c === "unchecked").length;
+  const bonus = Math.floor(Math.max(0, msLeft) / 3000);
+  return { checks, correct, unchecked, bonus, points: correct * 10 + unchecked * 5 + bonus };
 }

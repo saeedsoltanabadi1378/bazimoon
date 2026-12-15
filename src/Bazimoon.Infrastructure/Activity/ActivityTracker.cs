@@ -23,6 +23,7 @@ public static class ActivityEvents
     public const string MafiaLeftEarly = "mafia_left_early";
 
     public const string PuzzleIntroViewed = "puzzle_intro_viewed";
+    public const string EsmUnknownAnswer = "esm_unknown_answer";
     public const string PuzzleStarted = "puzzle_started";
     public const string PuzzleCompleted = "puzzle_completed";
 
@@ -45,7 +46,7 @@ public static class ActivityEvents
     /// the server has no other way to learn about (a screen was seen, a button was tapped) before any
     /// outcome exists to record server-side. Everything else is tracked from inside the service that
     /// already owns that step, which is more reliable than trusting the client to call home.</summary>
-    public static readonly IReadOnlySet<string> ClientReportable = new HashSet<string> { PuzzleIntroViewed, PuzzleStarted, ScreenViewed, ScreenLeft };
+    public static readonly IReadOnlySet<string> ClientReportable = new HashSet<string> { PuzzleIntroViewed, PuzzleStarted, EsmUnknownAnswer, ScreenViewed, ScreenLeft };
 }
 
 public interface IActivityTracker

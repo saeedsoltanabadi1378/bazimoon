@@ -10,7 +10,8 @@ import { formatClock } from "../../lib/format";
 import { haptic } from "../../lib/haptics";
 import { shareLink } from "../../lib/platform";
 import { appLink } from "../../lib/links";
-import { categoryLabel, startsWithLetter } from "./logic";
+import { writeLocal } from "../../lib/storage";
+import { WAY_KEY, categoryLabel, startsWithLetter } from "./logic";
 import { EsmLetterChip } from "./parts";
 import { InviteFriendsButton } from "../../hub/InviteFriendsSheet";
 
@@ -29,6 +30,7 @@ function useRoom(code: string, ms: number, onFirst?: (api: ReturnType<typeof esm
   const receivedAt = useRef(Date.now());
   const version = useRef(-1);
   const setRoom = useCallback((r: EsmRoom) => {
+    if (version.current === -1) writeLocal(WAY_KEY, "online");
     receivedAt.current = Date.now();
     version.current = r.version;
     setRoomState(r);

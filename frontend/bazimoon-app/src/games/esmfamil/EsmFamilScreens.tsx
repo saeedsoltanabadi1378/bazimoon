@@ -18,7 +18,7 @@ import { PassPhone, Stepper } from "../shared/party";
 import { readPartyStats } from "../shared/partyStats";
 import { parseXp, type ResultParams } from "../shared/play";
 import {
-  BUILT_IN, CLASSIC, LETTERS, MAX_CATEGORIES, MIN_CATEGORIES, QUICK, SECONDS,
+  WAY_KEY, preferredWay, type Way, SOLO_SECONDS, BUILT_IN, CLASSIC, LETTERS, MAX_CATEGORIES, MIN_CATEGORIES, QUICK, SECONDS,
   categoryLabel, readSettings, scoreCategory, startsWithLetter, writeSettings, type EsmSettings, type Verdict,
 } from "./logic";
 import { EsmLetterChip } from "./parts";
@@ -28,7 +28,6 @@ const ACCENT = "#F6C377";
 const INK = "#2A1A06";
 const COLORS = ["#F6C377", "#5FD0BE", "#B79CF2", "#8FA8FF", "#F2A7C3", "#9ED98C", "#F08A7A", "#7FC8E8"];
 
-type Way = "online" | "solo" | "phone";
 
 /** One-phone players: the names typed in setup, or "Player n" for blanks. */
 function playerNames(settings: EsmSettings, t: ReturnType<typeof useLanguage>["t"], n: ReturnType<typeof useLanguage>["n"]) {
@@ -42,7 +41,8 @@ export function EsmFamilIntro() {
   const { ensureName } = useNameGate();
   const { api } = useHub();
   const stats = useLoad(() => api.stats("esmfamil"), [api]).data;
-  const [way, setWay] = useState<Way>("online");
+  const [selected, setWay] = useState<Way | null>(null);
+  const way = selected ?? preferredWay(stats?.winsByMode.online !== undefined);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,13 +57,14 @@ export function EsmFamilIntro() {
     { key: "phone", icon: "phone", title: t("esmWayPhone"), desc: t("esmWayPhoneDesc"), tag: t("esmPlayers2to8") },
   ];
   const summary = way === "solo"
-    ? t("esmSummarySolo", { cats: n(CLASSIC.length), seconds: n(90) })
+    ? t("esmSummarySolo", { cats: n(CLASSIC.length), seconds: n(SOLO_SECONDS) })
     : way === "online"
       ? t("esmSummaryOnline", { cats: n(settings.categories.length), rounds: n(settings.rounds), seconds: n(settings.seconds), letters: lettersName })
       : t("esmSummaryPhone", { cats: n(settings.categories.length), rounds: n(settings.rounds), seconds: n(settings.seconds), players: n(settings.names.length) });
 
   async function play() {
     setError(null);
+    writeLocal(WAY_KEY, way);
     if (way === "phone") {
       push({ name: "game", game: "esmfamil", screen: "play" });
     } else if (way === "solo") {
@@ -113,7 +114,7 @@ export function EsmFamilIntro() {
               const on = w.key === way;
               return (
                 <button
-                  key={w.key} type="button" role="radio" aria-checked={on} onClick={() => setWay(w.key)}
+                  key={w.key} type="button" role="radio" aria-checked={on} onClick={() => { setWay(w.key); writeLocal(WAY_KEY, w.key); }}
                   className="row" style={{ gap: 12, minHeight: 68, padding: "12px 14px", borderRadius: 16, border: `2px solid ${on ? ACCENT : "transparent"}`, background: on ? "#241A0E" : "var(--surface)", color: "var(--text)", textAlign: "start", cursor: "pointer" }}
                 >
                   <span style={{ width: 42, height: 42, flex: "none", borderRadius: 12, background: "#2A2113", color: ACCENT, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -175,12 +176,12 @@ export function EsmFamilIntro() {
 
         <section className="stack stack--lg" style={{ gap: 12 }}>
           <h2 className="h2">{t("howToPlay")}</h2>
-          {[1, 2, 3, 4].map((i) => (
+          {([1, 2, 3, 4] as const).map((i) => (
             <div key={i} className="row" style={{ gap: 12, alignItems: "flex-start" }}>
               <span style={{ width: 28, height: 28, flex: "none", borderRadius: 999, background: "var(--surface)", color: ACCENT, fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{n(i)}</span>
               <div>
-                <div style={{ fontSize: 15, fontWeight: 600 }}>{t(`esmStep${i}` as "esmStep1")}</div>
-                <div className="small" style={{ color: "var(--text-2)" }}>{t(`esmStep${i}Text` as "esmStep1Text")}</div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>{t(way === "solo" ? `esmSoloStep${i}` : `esmStep${i}`)}</div>
+                <div className="small" style={{ color: "var(--text-2)" }}>{t(way === "solo" ? `esmSoloStep${i}Text` : `esmStep${i}Text`, { seconds: n(SOLO_SECONDS) })}</div>
               </div>
             </div>
           ))}
@@ -627,7 +628,9 @@ export function EsmFamilResult({ params }: { params?: ResultParams }) {
         heroColors={["#2A2113", ACCENT]}
         kicker={params?.mode === "daily" ? t("esmSoloKicker", { number: n(number), letter: String(params?.letter ?? "") }) : t("esmSoloPracticeKicker", { letter: String(params?.letter ?? "") })}
         title={t("esmPointsN", { count: n(points) })}
-        sub={t("esmSoloSub", { correct: n(correct), total: n(CLASSIC.length) })}
+        sub={Number(params?.unchecked) > 0
+          ? t("esmSoloPartial", { correct: n(correct), unchecked: n(Number(params?.unchecked)) })
+          : t("esmSoloSub", { correct: n(correct), total: n(CLASSIC.length) })}
         metrics={[
           { value: n(correct), label: t("esmCorrect"), color: ACCENT },
           { value: n(Number(params?.bonus ?? 0)), label: t("esmTimeBonus") },

@@ -139,6 +139,11 @@ public class AdminDashboardTests : IClassFixture<BazimoonApiFactory>, IAsyncLife
         var looker = await AuthTestHelper.CreateAuthenticatedClientAsync(_factory, 870005, "funnellooker");
         (await looker.PostAsJsonAsync("/api/events", new { name = "puzzle_intro_viewed", flow = "puzzle", properties = new { game = "zip" } })).EnsureSuccessStatusCode();
         (await looker.PostAsJsonAsync("/api/events", new { name = "screen_viewed", flow = "navigation", properties = new { screen = "home", previousScreen = (string?)null } })).EnsureSuccessStatusCode();
+        (await looker.PostAsJsonAsync("/api/events", new
+        {
+            name = "esm_unknown_answer", flow = "puzzle",
+            properties = new { game = "esmfamil", language = "fa", letter = "ع", category = "thing", answer = "عینک" }
+        })).EnsureSuccessStatusCode();
         (await looker.PostAsJsonAsync("/api/events", new { name = "screen_left", flow = "navigation", properties = new { screen = "home", timeOnScreenMs = 4200 } })).EnsureSuccessStatusCode();
 
         var admin = await AdminAsync();
@@ -152,6 +157,7 @@ public class AdminDashboardTests : IClassFixture<BazimoonApiFactory>, IAsyncLife
 
         var feed = await admin.GetFromJsonAsync<AdminPageDto<AdminActivityFeedItemDto>>("/api/admin/activity?flow=puzzle&pageSize=50");
         Assert.Contains(feed!.Items, e => e.Name == "puzzle_completed" && e.UserName == "funnelfinisher");
+        Assert.Contains(feed.Items, e => e.Name == "esm_unknown_answer" && e.PropertiesJson != null && e.PropertiesJson.Contains("thing"));
         Assert.All(feed.Items, e => Assert.Equal("puzzle", e.Flow));
 
         var navFeed = await admin.GetFromJsonAsync<AdminPageDto<AdminActivityFeedItemDto>>("/api/admin/activity?flow=navigation&pageSize=50");
