@@ -66,7 +66,7 @@ public sealed class WebPushNotifier : IPushNotifier
             ?? "en";
         string payload = JsonSerializer.Serialize(new
         {
-            title = language == "fa" ? "نایت‌فال" : "Bazimoon",
+            title = language == "fa" ? "بازیمون" : "Bazimoon",
             body = text.For(language),
             url = target ?? "/",
             lang = language,

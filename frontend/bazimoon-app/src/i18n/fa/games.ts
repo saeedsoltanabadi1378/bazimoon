@@ -178,7 +178,7 @@ export const games: Record<keyof typeof en, string> = {
   thisWeekShort: "این هفته",
   weeklyHighScores: "بهترین امتیازهای هفته · {division}",
   shareScore: "اشتراک امتیاز",
-  mergeShare: "در ادغام ۲۰۴۸ نایت‌فال {score} امتیاز گرفتم (بزرگ‌ترین کاشی {top}). می‌توانی بهتر بزنی؟",
+  mergeShare: "در بازی ادغام ۲۰۴۸ در بازیمون {score} امتیاز گرفتم (بزرگ‌ترین کاشی {top}). می‌توانی بهتر بزنی؟",
 
   minesTagline: "بی‌پایان · قوانین کلاسیک",
   minesHeroTitle: "صفحه را بدون برخورد با مین پاک کنید",
@@ -241,7 +241,7 @@ export const games: Record<keyof typeof en, string> = {
   yourBestTimes: "بهترین زمان‌های شما",
   newTag: "{time} (جدید)",
 
-  memoryTagline: "کارت‌های نایت‌فال را جفت کنید",
+  memoryTagline: "کارت‌های بازیمون را جفت کنید",
   memoryBadge: "۲ تا ۳ دقیقه",
   memoryHeroTitle: "دو کارت را برگردانید، جفت‌ها را پیدا کنید",
   memoryHeroSub: "حرکت کمتر، ستاره بیشتر.",
@@ -609,7 +609,7 @@ export const games: Record<keyof typeof en, string> = {
   coupleCancelInvite: "لغو دعوت",
   coupleShareAgain: "فرستادن دوباره دعوت",
   coupleInviteCta: "دعوت همراهت",
-  coupleShareText: "بیا در نایت‌فال کوییز زوج‌ها بازی کنیم: روزی سه سؤال، بعد می‌بینیم چقدر همدیگر را می‌شناسیم.",
+  coupleShareText: "بیا در بازیمون کوییز زوج‌ها بازی کنیم: روزی سه سؤال، بعد می‌بینیم چقدر همدیگر را می‌شناسیم.",
   coupleLinkCopied: "لینک کپی شد",
   coupleSomethingWrong: "مشکلی پیش آمد. دوباره امتحان کن.",
   coupleJoinTitle: "{name} دعوتت کرده",
