@@ -2,6 +2,7 @@ import type { core as en } from "../en/core";
 
 export const core: Record<keyof typeof en, string> = {
   language: "فارسی",
+  pageTitle: "بازیمون – بازی آنلاین رایگان: پازل روزانه، مافیا و اسم فامیل",
   otherLanguage: "English",
   languageEnglish: "English",
   languagePersian: "فارسی",
