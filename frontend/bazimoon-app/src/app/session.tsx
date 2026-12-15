@@ -17,6 +17,7 @@ export type GoogleStage = "linking" | "linked" | "signed-in" | "exists" | "error
 interface Session {
   api: BazimoonApiClient;
   status: SessionStatus;
+  guestAttempt: number;
   userId: string | null;
   displayName: string;
   isGuest: boolean;
@@ -44,7 +45,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const api = useMemo(() => new BazimoonApiClient(import.meta.env.VITE_API_BASE_URL), []);
   const [status, setStatus] = useState<SessionStatus>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [attempt, setAttempt] = useState(0);
   const [googleStage, setGoogleStage] = useState<GoogleStage | null>(null);
   // The answer Google sent back, kept for "switch to that profile" after a 409.
   const googleReturn = useRef<GoogleReturn | null>(null);
@@ -66,16 +66,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [api]);
 
+  const [guestAttempt, setGuestAttempt] = useState(0);
   const startingGuest = useRef(false);
   const startGuest = useCallback(async (background = false) => {
     if (startingGuest.current) return;
     startingGuest.current = true;
     api.waitForGuestSession();
+    setGuestAttempt((attempt) => attempt + 1);
     setStatus(background ? "creating-guest" : "loading");
     try {
       api.useSession(await api.signInAsGuest(language, getFirstTouchAttribution()));
       setStatus("ready");
     } catch (err) {
+      api.finishGuestSession(false);
       setStatus(err instanceof ApiError && err.status === 0 ? "offline" : "error");
     } finally {
       startingGuest.current = false;
@@ -103,7 +106,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [api, language]);
 
   useEffect(() => {
-    const google = attempt === 0 ? readGoogleReturn() : null;
+    const google = readGoogleReturn();
     const saved = readLocal<AuthSession | null>(STORAGE_KEY, null);
     if (saved?.refreshToken) {
       // Open straight away with the saved session; an expired access token refreshes on first use.
@@ -120,15 +123,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void startGuest(true);
     // Language only matters for a brand-new guest, so changing it later must not sign in again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, attempt]);
+  }, [api]);
 
   // Coming back online re-attempts sign-in automatically.
   useEffect(() => {
-    if (status !== "offline") return;
-    const onOnline = () => setAttempt((a) => a + 1);
+    if (status !== "offline" && status !== "error") return;
+    const onOnline = () => void startGuest(true);
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
-  }, [status]);
+  }, [status, startGuest]);
 
   const startGoogle = useCallback(() => startGoogleSignIn(language), [language]);
   const dismissGoogle = useCallback(() => setGoogleStage(null), []);
@@ -162,11 +165,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     api.useSession(await api.renameGuest(name));
   }, [api]);
 
-  const retry = useCallback(() => setAttempt((a) => a + 1), []);
+  const retry = useCallback(() => void startGuest(true), [startGuest]);
 
   const value = useMemo<Session>(() => ({
     api,
     status,
+    guestAttempt,
     userId: user?.id ?? null,
     displayName: user?.displayName ?? "",
     isGuest: user?.isGuest ?? true,
@@ -178,7 +182,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     renameGuest,
     logout,
     retry,
-  }), [api, status, user, startGoogle, googleStage, dismissGoogle, switchToGoogleProfile, startGuest, renameGuest, logout, retry]);
+  }), [api, status, guestAttempt, user, startGoogle, googleStage, dismissGoogle, switchToGoogleProfile, startGuest, renameGuest, logout, retry]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

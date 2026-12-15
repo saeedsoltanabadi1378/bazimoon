@@ -55,6 +55,14 @@ export function HomeScreen() {
   return (
     <Screen theme="hub">
       <Body style={{ padding: "20px 16px 24px", gap: 22 }}>
+        {(session.status === "offline" || session.status === "error") && (
+          <div className="row row--between" role="alert" style={{ gap: 12, flexWrap: "wrap" }}>
+            <span style={{ flex: "1 1 180px" }}>{t("guestCreationFailed")}</span>
+            <button type="button" className="btn btn--outline" style={{ width: "auto" }} onClick={session.retry}>
+              {t("tryAgain")}
+            </button>
+          </div>
+        )}
         <header className="row row--between motion-item">
           <div className="row" style={{ gap: 10, minWidth: 0 }}>
             <LogoTiles />

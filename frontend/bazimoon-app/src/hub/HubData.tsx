@@ -31,7 +31,8 @@ const HubDataContext = createContext<HubData | null>(null);
 export function HubDataProvider({ children }: { children: ReactNode }) {
   const session = useSession();
   const { language, setLanguage, fromUrl } = useLanguage();
-  const api = useMemo(() => hubApi(session.api), [session.api]);
+  // Re-run Home and profile loads after a failed guest attempt without resetting navigation.
+  const api = useMemo(() => hubApi(session.api), [session.api, session.guestAttempt]);
   const friends = useMemo(() => friendsApi(session.api), [session.api]);
   const clans = useMemo(() => clansApi(session.api), [session.api]);
   const [profile, setProfile] = useState<Profile | null>(null);
