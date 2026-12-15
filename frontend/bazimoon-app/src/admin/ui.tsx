@@ -229,7 +229,7 @@ export function useServiceText() {
       case "database":
       case "redis": return s.latencyMs != null ? t("latency", { ms: s.latencyMs }) : t("down");
       case "voice": return s.status === "healthy" ? t("voiceOn") : t("voiceOff");
-      case "reminders": return s.secondsAgo != null ? t("remindersRun", { ago: agoSeconds(s.secondsAgo), sent: n(s.sent ?? 0), failed: n(s.failed ?? 0) }) : t("remindersNever");
+      case "reminders": return s.secondsAgo != null ? t("remindersRun", { ago: agoSeconds(s.secondsAgo), sent: n(s.sent ?? 0), noDevice: n(s.noDevice ?? 0), failed: n(s.failed ?? 0) }) : t("remindersNever");
     }
   };
 }

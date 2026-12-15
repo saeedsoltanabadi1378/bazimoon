@@ -1,3 +1,4 @@
+import { PostGamePrompt } from "../../hub/PostGamePrompt";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { useNavigation } from "../../app/router";
@@ -512,6 +513,7 @@ export function StackResult({ params }: { params?: ResultParams }) {
           </button>
         )}
       </div>
+      <PostGamePrompt />
     </Screen>
   );
 }

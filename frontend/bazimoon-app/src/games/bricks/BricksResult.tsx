@@ -1,3 +1,4 @@
+import { PostGamePrompt } from "../../hub/PostGamePrompt";
 import { useEffect, useState } from "react";
 import { useLanguage, type TranslationKey } from "../../i18n/LanguageContext";
 import { useHub, useLoad } from "../../hub/HubData";
@@ -45,8 +46,12 @@ const num = (v: unknown, d = 0) => (typeof v === "number" ? v : typeof v === "st
 
 export function BricksResult({ params }: { params?: ResultParams }) {
   const mode = String(params?.mode ?? "endless");
-  if (mode === "adventure") return <LevelEnd params={params} />;
-  return <RunResult params={params} />;
+  return (
+    <>
+      {mode === "adventure" ? <LevelEnd params={params} /> : <RunResult params={params} />}
+      <PostGamePrompt />
+    </>
+  );
 }
 
 function Confetti() {

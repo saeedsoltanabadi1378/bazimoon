@@ -1,3 +1,4 @@
+import { PostGamePrompt } from "../../hub/PostGamePrompt";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { useNavigation } from "../../app/router";
@@ -360,6 +361,7 @@ export function MergeResult({ params }: { params?: ResultParams }) {
           {made2048 ? t("playAgainGame") : newBest ? t("playAgainGame") : t("tryAgainGame")}
         </button>
       </div>
+      <PostGamePrompt />
     </Screen>
   );
 }

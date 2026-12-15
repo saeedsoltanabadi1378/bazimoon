@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLanguage, type Language } from "../i18n/LanguageContext";
 import { badgeMeta } from "./badges";
 import { useNavigation } from "../app/router";
@@ -15,6 +15,7 @@ import { appLink } from "../lib/links";
 import { haptic } from "../lib/haptics";
 import { GoogleButton } from "../ui/GoogleButton";
 import { InstallSheet } from "./InstallSheet";
+import { enablePush, pushSupport } from "../lib/push";
 import { useInstallMode } from "../lib/install";
 
 
@@ -28,6 +29,20 @@ export function ProfileScreen() {
   const [editingTime, setEditingTime] = useState(false);
   const installMode = useInstallMode();
   const [showInstall, setShowInstall] = useState(false);
+
+  const support = pushSupport();
+  const [registered, setRegistered] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [pushFailed, setPushFailed] = useState(false);
+  useEffect(() => {
+    if (support !== "supported" || Notification.permission !== "granted") return;
+    let active = true;
+    navigator.serviceWorker.getRegistration()
+      .then((reg) => reg?.pushManager.getSubscription())
+      .then((sub) => { if (active) setRegistered(!!sub); })
+      .catch(() => { if (active) setPushFailed(true); });
+    return () => { active = false; };
+  }, [support]);
 
   if (!profile) {
     return (
@@ -44,6 +59,29 @@ export function ProfileScreen() {
 
   const p = profile;
   const s = p.settings;
+  const blocked = support === "supported" && Notification.permission === "denied";
+  const reminderOn = s.reminderEnabled && registered && !blocked;
+  const reminderValue = support === "ios-not-installed" ? t("pushHowInstall")
+    : support === "unsupported" ? t("pushUnsupported")
+    : blocked ? t("pushBlocked")
+    : pushFailed ? t("pushFailed")
+    : reminderOn ? s.reminderTime.replace(/\d/g, (d) => n(Number(d))) : t("off");
+
+  async function toggleReminder() {
+    if (support === "ios-not-installed") { setShowInstall(true); return; }
+    setBusy(true);
+    setPushFailed(false);
+    try {
+      if (!reminderOn) {
+        const ok = await enablePush(session.api).catch(() => false);
+        setRegistered(ok);
+        if (!ok) { setPushFailed(true); return; }
+      }
+      await saveSettings({ reminderEnabled: !reminderOn });
+    } finally {
+      setBusy(false);
+    }
+  }
   const name = session.displayName || p.name;
   const incoming = friendList.data?.incoming.length ?? 0;
   const friendsValue = incoming > 0 ? t("profileFriendsNew", { count: incoming }) : t("profileFriendsCount", { count: friendList.data?.friends.length ?? 0 });
@@ -174,7 +212,7 @@ export function ProfileScreen() {
         <section className="list">
           <SettingRow
             label={t("dailyReminder")}
-            value={s.reminderEnabled ? s.reminderTime : t("off")}
+            value={reminderValue}
             onClick={() => setEditingTime((e) => !e)}
             expanded={editingTime}
           />
@@ -185,13 +223,13 @@ export function ProfileScreen() {
                 <input
                   type="time"
                   value={s.reminderTime}
-                  disabled={!s.reminderEnabled}
+                  disabled={!reminderOn || busy}
                   onChange={(e) => e.target.value && void saveSettings({ reminderTime: e.target.value })}
                   style={{ minHeight: 44, borderRadius: 12, border: "1px solid #3A3F52", background: "#101218", color: "var(--text)", padding: "0 10px", font: "inherit" }}
                 />
               </label>
-              <button type="button" role="switch" aria-checked={s.reminderEnabled} aria-label={t("dailyReminder")} onClick={() => void saveSettings({ reminderEnabled: !s.reminderEnabled })} style={{ border: 0, background: "transparent", minHeight: 44, cursor: "pointer" }}>
-                <Switch on={s.reminderEnabled} />
+              <button type="button" role="switch" aria-checked={reminderOn} disabled={busy || blocked || support === "unsupported"} aria-label={t("dailyReminder")} onClick={() => void toggleReminder()} style={{ border: 0, background: "transparent", minHeight: 44, cursor: "pointer" }}>
+                <Switch on={reminderOn} />
               </button>
             </div>
           )}
