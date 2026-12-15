@@ -1,11 +1,9 @@
 # Mafia roadmap
 
 A plan for the next twelve Mafia features. For each one it says how it plays, what changes
-in the code, which artboards it needs, and what to test.
+in the code, and what to test. All artboard suggestions are optional.
 
-Per `AGENTS.md`, each milestone starts with its artboards in the
-[Bazimoon Games Hub design](https://claude.ai/artifact/BPUhpaNYmSw9yky56fCdbW) and the
-owner's approval. Every string ships in English and Persian. Nothing here is built yet.
+Every string ships in English and Persian. Nothing here is built yet.
 The owner's answers to the open questions are recorded under **Decisions** at the end and
 are reflected in each section.
 
@@ -46,7 +44,7 @@ are reflected in each section.
 
 ## Milestones
 
-| # | Milestone | Features | Needs new artboards |
+| # | Milestone | Features | Optional artboards |
 |---|-----------|----------|---------------------|
 | M0 | Foundation | Table rules in `GameConfig`, one deadline service for every phase, game event log | No (backend only) |
 | M1 | Day flow | 1 Tie-break re-vote · 2 Last words · 6 Adjustable timers | Yes |
