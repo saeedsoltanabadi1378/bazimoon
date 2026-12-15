@@ -1,7 +1,7 @@
 import type { Route } from "../app/router";
 import { LevelsScreen } from "./shared/levels";
 import { ZipIntro, ZipResult } from "./zip/ZipScreens";
-import { ZipPlay } from "./zip/ZipPlay";
+import { CurrentZipLevel, ZipPlay } from "./zip/ZipPlay";
 import { MergeIntro, MergePlay, MergeResult } from "./merge/MergeScreens";
 import { MemoryIntro, MemoryPlay, MemoryResult } from "./memory/MemoryScreens";
 import { MinesIntro, MinesPlay, MinesResult } from "./mines/MinesScreens";
@@ -38,6 +38,7 @@ export function GameRoute({ route }: GameRouteProps) {
   const level = str(p?.mode, "") === "level" ? num(p?.level) : undefined;
   switch (route.game) {
     case "zip":
+      if (route.screen === "play" && p?.mode === "current") return <CurrentZipLevel />;
       if (route.screen === "play") return <ZipPlay key={JSON.stringify(p)} mode={level ? "level" : "practice"} level={level} />;
       if (route.screen === "result") return <ZipResult params={p} />;
       if (route.screen === "levels") return <LevelsScreen game="zip" track="level" name="gameZip" accent="#5FD0BE" />;

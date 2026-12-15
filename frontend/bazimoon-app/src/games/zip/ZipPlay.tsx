@@ -8,7 +8,9 @@ import { randomSeed } from "../../lib/rng";
 import { haptic } from "../../lib/haptics";
 import { generateZip, hint as hintFor, isValidPath, visit, ZIP_PRACTICE, zipLevelDifficulty, zipLevelSize, type ZipDifficulty, type ZipMessage } from "./logic";
 import { PlayHeader, useFinish, useSavedState, useStopwatch, useTrackStarted, type SavedState } from "../shared/play";
-import { LevelLoading, rememberLevel, useLevelCopy, useLevelState } from "../shared/levels";
+import type { LevelProgress } from "../../api/hub";
+import { useHub, useLoad } from "../../hub/HubData";
+import { cachedProgress, LevelLoading, rememberLevel, useLevelCopy, useLevelState } from "../shared/levels";
 
 const BOARD = 300;
 
@@ -27,8 +29,16 @@ export function ZipPlay({ mode, level, seed: seedParam, size: sizeParam }: { mod
   return <ZipPractice seed={practice.seed} size={practice.size} />;
 }
 
-function ZipLevel({ level }: { level: number }) {
-  const [saved, setSaved, clear, ready] = useLevelState<Saved>("zip", "level", level, freshSave, (s) => ({ path: s.path, ms: s.ms, hints: s.hints }));
+/** A tap before Home has loaded still goes straight to the current board. */
+export function CurrentZipLevel() {
+  const { api } = useHub();
+  const { data, loading } = useLoad(() => api.progress("zip", "level"), [api]);
+  if (loading) return <LevelLoading />;
+  return <ZipLevel level={data?.level ?? cachedProgress("zip", "level")?.level ?? 1} progress={data} />;
+}
+
+function ZipLevel({ level, progress }: { level: number; progress?: LevelProgress | null }) {
+  const [saved, setSaved, clear, ready] = useLevelState<Saved>("zip", "level", level, freshSave, (s) => ({ path: s.path, ms: s.ms, hints: s.hints }), progress);
   if (!ready) return <LevelLoading />;
   return <ZipBoard level={level} size={zipLevelSize(level)} difficulty={zipLevelDifficulty(level)} seedKey={`zip-L${level}`} state={[saved, setSaved, clear]} />;
 }

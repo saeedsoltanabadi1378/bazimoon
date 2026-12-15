@@ -30,10 +30,11 @@ export function HomeScreen() {
     haptic.tap();
     push({ name: "game", game, screen, params });
   };
-  /** Straight into the player's current level, or the intro while Home is still loading. */
+  /** Straight into the player's current level, with a direct Zip launch even before Home loads. */
   const playLevel = (game: GameKey) => {
     const status = levelOf(game);
     if (status) open(game, "play", { mode: "level", level: status.level });
+    else if (game === "zip") open(game, "play", { mode: "current" });
     else open(game, "intro");
   };
   const levelMeta = (game: string) => {
@@ -75,8 +76,6 @@ export function HomeScreen() {
           </div>
         </header>
 
-        {isGameOn("mafia") && <MafiaHero data={data} />}
-
         <section className="stack motion-item" style={{ gap: 8 }} aria-labelledby="puzzles-title">
           <div className="row row--between row--baseline">
             <h2 id="puzzles-title" className="display" style={{ fontSize: 20, fontWeight: 700 }}>{t("keepGoing")}</h2>
@@ -93,6 +92,8 @@ export function HomeScreen() {
             </div>
           )}
         </section>
+
+        {isGameOn("mafia") && <MafiaHero data={data} />}
 
         <PlayTogether />
 
@@ -119,7 +120,7 @@ export function HomeScreen() {
   );
 }
 
-/** Home's marquee: Mafia with its room and the Godfather, how many tables are open, and the way in. */
+/** Below the solo games: Mafia with its room and the Godfather, how many tables are open, and the way in. */
 function MafiaHero({ data }: { data: Home | null }) {
   const { t } = useLanguage();
   const { push } = useNavigation();

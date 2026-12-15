@@ -41,10 +41,14 @@ function removeOldDailySaves() {
   }
 }
 
+export function cachedProgress(game: LevelGame, track: LevelTrack) {
+  return readLocal<LevelProgress | null>(progressKey(game, track), null);
+}
+
 /** The player's next level in a game. Offline, the last level seen on this device is used. */
 export function useLevelProgress(game: LevelGame, track: LevelTrack) {
   const { api } = useHub();
-  const [progress, setProgress] = useState<LevelProgress | null>(() => readLocal<LevelProgress | null>(progressKey(game, track), null));
+  const [progress, setProgress] = useState<LevelProgress | null>(() => cachedProgress(game, track));
   useEffect(() => {
     removeOldDailySaves();
     let alive = true;
@@ -62,7 +66,7 @@ export function useLevelProgress(game: LevelGame, track: LevelTrack) {
 
 /** Remembers the level reached on this device, so the next screen is right before the server answers. */
 export function rememberLevel(game: LevelGame, track: LevelTrack, level: number) {
-  const known = readLocal<LevelProgress | null>(progressKey(game, track), null);
+  const known = cachedProgress(game, track);
   if (!known || known.level < level) writeLocal(progressKey(game, track), { game, track, level, savedState: null });
 }
 
@@ -71,7 +75,7 @@ export function rememberLevel(game: LevelGame, track: LevelTrack, level: number)
  * carry on from another phone. `slim` trims what the server copy needs (undo history and the like).
  * A board saved on the server is used when this device has none of its own.
  */
-export function useLevelState<T>(game: LevelGame, track: LevelTrack, level: number, initial: () => T, slim: (state: T) => Partial<T> = (s) => s) {
+export function useLevelState<T>(game: LevelGame, track: LevelTrack, level: number, initial: () => T, slim: (state: T) => Partial<T> = (s) => s, prefetched?: LevelProgress | null) {
   const { api } = useHub();
   const key = `bazimoon-${game}-${track}-L${level}`;
   const [hadLocal] = useState(() => readLocal<unknown>(key, null) !== null);
@@ -92,10 +96,12 @@ export function useLevelState<T>(game: LevelGame, track: LevelTrack, level: numb
 
   useEffect(() => {
     let alive = true;
-    api.progress(game, track).then((p) => {
+    // A direct launch may already have fetched the board to find the current level.
+    const progress = prefetched === undefined ? api.progress(game, track) : Promise.resolve(prefetched);
+    progress.then((p) => {
       if (!alive) return;
-      current.current = p.level;
-      if (p.level === level && p.savedState && !hadLocal) {
+      current.current = p?.level ?? null;
+      if (p?.level === level && p.savedState && !hadLocal) {
         try {
           const remote = JSON.parse(p.savedState) as Partial<T>;
           setState((s) => ({ ...s, ...remote }));
