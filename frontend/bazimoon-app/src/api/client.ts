@@ -29,13 +29,18 @@ export class BazimoonApiClient {
   private readonly baseUrl: string;
   private token: string | null = null;
   private refreshToken: string | null = null;
-  // Home can mount before the first guest exists. Keep its requests (including analytics)
-  // waiting across offline retries until a token is installed.
-  private guestReady: Promise<void> | null = null;
-  private releaseGuest: (() => void) | null = null;
+  // Resolve with a failure instead of rejecting a promise that may have no waiters.
+  private guestReady: Promise<boolean> | null = null;
+  private releaseGuest: ((ready: boolean) => void) | null = null;
 
   waitForGuestSession() {
-    this.guestReady ??= new Promise<void>((resolve) => { this.releaseGuest = resolve; });
+    this.guestReady ??= new Promise<boolean>((resolve) => { this.releaseGuest = resolve; });
+  }
+
+  finishGuestSession(ready: boolean) {
+    this.releaseGuest?.(ready);
+    this.releaseGuest = null;
+    this.guestReady = null;
   }
 
   private refreshing: Promise<boolean> | null = null;
@@ -54,11 +59,7 @@ export class BazimoonApiClient {
   useSession(session: AuthSession | null) {
     this.token = session?.accessToken ?? null;
     this.refreshToken = session?.refreshToken ?? null;
-    if (session && this.releaseGuest) {
-      this.releaseGuest();
-      this.guestReady = null;
-      this.releaseGuest = null;
-    }
+    if (session) this.finishGuestSession(true);
     this.onSessionChange?.(session);
   }
 
@@ -97,7 +98,9 @@ export class BazimoonApiClient {
 
   private async send<T>(method: string, path: string, body?: unknown, options?: Pick<RequestInit, "keepalive">): Promise<T> {
     const headers: Record<string, string> = {};
-    if (this.guestReady && !path.startsWith("/api/auth/")) await this.guestReady;
+    if (this.guestReady && !path.startsWith("/api/auth/") && !(await this.guestReady)) {
+      throw new ApiError(0, "Guest session unavailable");
+    }
     if (this.token) {
       headers.Authorization = `Bearer ${this.token}`;
     }
@@ -109,6 +112,7 @@ export class BazimoonApiClient {
     try {
       response = await fetch(`${this.baseUrl}${path}`, {
         method,
+        signal: path === "/api/auth/guest" ? AbortSignal.timeout(15000) : undefined,
         headers,
         keepalive: options?.keepalive,
         body: body !== undefined ? JSON.stringify(body) : undefined,

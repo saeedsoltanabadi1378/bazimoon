@@ -15,6 +15,7 @@ export const core: Record<keyof typeof en, string> = {
   back: "بازگشت",
   backToGames: "بازگشت به بازی‌ها",
   backToHome: "بازگشت به خانه",
+  guestCreationFailed: "ساخت حساب مهمان ممکن نشد.",
   tryAgain: "تلاش دوباره",
   close: "بستن",
   unknown: "نامشخص",

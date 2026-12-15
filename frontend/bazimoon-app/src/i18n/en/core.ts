@@ -14,6 +14,7 @@ export const core = {
   back: "Back",
   backToGames: "Back to games",
   backToHome: "Back to home",
+  guestCreationFailed: "We couldn’t create your guest account.",
   tryAgain: "Try again",
   close: "Close",
   unknown: "unknown",
