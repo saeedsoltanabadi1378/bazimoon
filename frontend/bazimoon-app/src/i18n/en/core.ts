@@ -1,6 +1,7 @@
 // App shell, navigation and app-state copy (English). Persian lives in ../fa/core.ts.
 export const core = {
   language: "English",
+  pageTitle: "Bazimoon – free online games: daily puzzles, Mafia and word games",
   otherLanguage: "فارسی",
   languageEnglish: "English",
   languagePersian: "فارسی",

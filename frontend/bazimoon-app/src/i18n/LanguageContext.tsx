@@ -68,6 +68,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     };
   }, [language, chosen, fromLink, setLanguage]);
 
+  useEffect(() => {
+    document.title = value.t("pageTitle");
+  }, [value]);
+
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
