@@ -1,8 +1,24 @@
+import type { Route } from "../app/router";
 import { readLocal, writeLocal } from "./storage.ts";
 
 const OFFER_KEY = "bazimoon-install-offer";
 type OfferState = { first: string | null } | "due" | "shown";
 let state = readLocal<OfferState | null>(OFFER_KEY, null);
+
+const resultIds = new WeakMap<Route, string>();
+
+// Daily recaps can be reopened across visits. Other results retain their route on back navigation.
+export function resultKey(route: Route) {
+  if (route.name === "game" && route.params?.mode === "daily" && route.params.number != null) {
+    return [route.game, route.params.letters, route.params.number].join(":");
+  }
+  let id = resultIds.get(route);
+  if (!id) {
+    id = crypto.randomUUID?.() ?? [Date.now(), Math.random()].join(":");
+    resultIds.set(route, id);
+  }
+  return id;
+}
 
 function remember(next: OfferState) {
   state = next;

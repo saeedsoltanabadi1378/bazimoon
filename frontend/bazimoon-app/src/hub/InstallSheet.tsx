@@ -1,7 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { TranslationKey } from "../i18n/LanguageContext";
-import { markInstallSeen } from "../lib/installOffer";
 import { installGuide, isIpad, promptInstall, useInstallMode, type InstallGuide } from "../lib/install";
 import { Icon } from "../ui/Icon";
 import { LogoTiles } from "../ui/LogoTiles";
@@ -12,7 +11,6 @@ import { LogoTiles } from "../ui/LogoTiles";
  * small picture of the button to look for, highlighted, and on iPhone an arrow to Safari's toolbar.
  */
 export function InstallSheet({ onClose, postGame = false }: { onClose: () => void; postGame?: boolean }) {
-  useEffect(markInstallSeen, []);
   const { t, n } = useLanguage();
   const mode = useInstallMode();
   // An installed app never opens this sheet; fall back to the browser's guide just in case.

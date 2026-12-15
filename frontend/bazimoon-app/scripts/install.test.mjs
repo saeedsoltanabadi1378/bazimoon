@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -21,6 +22,19 @@ test("the second distinct finish unlocks a single offer across visits", async ()
   const later = await import("../src/lib/installOffer.ts?later");
   later.recordFinish();
   assert.equal(later.claimInstallOffer(), false);
+});
+
+test("Profile sheet leaves the offer available and a result remount counts once", async () => {
+  storage.clear();
+  const offer = await import("../src/lib/installOffer.ts?profile");
+  const route = { name: "game", game: "zip", screen: "result" };
+  offer.recordFinish(offer.resultKey(route));
+  const sheet = readFileSync(new URL("../src/hub/InstallSheet.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(sheet, /markInstallSeen|claimInstallOffer/);
+  offer.recordFinish(offer.resultKey(route));
+  assert.equal(offer.claimInstallOffer(), false);
+  offer.recordFinish(offer.resultKey({ ...route }));
+  assert.equal(offer.claimInstallOffer(), true);
 });
 
 test("Chrome keeps its native prompt until tapped and installation dismisses the offer", async () => {
